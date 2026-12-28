@@ -79,6 +79,7 @@ npm run typecheck
 npm run lint
 npm test
 npm run test:renderer
+npm run test:site
 ```
 
 渲染测试需要已安装的 Chrome。构建 Windows 安装包和测试桌面版请看 [桌面开发说明](./DESKTOP-README.md#桌面开发与打包)。
@@ -86,9 +87,12 @@ npm run test:renderer
 - `app/`、`components/` 和 `lib/` 包含共享的 React 界面、写作逻辑、文档读取和词云计算。
 - `desktop/` 包含 Electron 主进程、受限桥接、本地存储和渲染入口。
 - `tests/` 包含文档解析、分词、例句、渲染和桌面集成测试。`示例/` 提供三篇原创短篇和实际导出结果。
+- `docs/` 是 [GitHub Pages 主页](https://panty0702.github.io/mowen/) 的静态文件。测试使用本地文件模拟 `/mowen/` 子路径，检查不同屏宽、下载目标、截图切换和词云例句。
 
 ## 参与和许可
 
 欢迎提交 [Issue](https://github.com/panty0702/mowen/issues) 或 Pull Request。报告问题时请附上版本、系统、复现步骤和预期结果。可以用内置示例复现，请勿提交个人书稿、备份或密钥。
 
 项目采用 [MIT 许可证](./LICENSE)。第三方组件、词典及运行时保留各自的许可，桌面包附带 `resources/THIRD-PARTY-NOTICES.txt`、Electron 与 Chromium 许可。用户导入或创作的作品不随软件开源。
+
+主页使用自带的「青石渡」山水插画和内置示例的界面截图。题字用 [Ma Shan Zheng](https://github.com/googlefonts/mashanzheng) 的两字子集（[SIL OFL 1.1](./docs/assets/MaShanZheng-OFL.txt)），GitHub 标志取自 [Octicons](https://github.com/primer/octicons)（[MIT](./docs/assets/Octicons-LICENSE.txt)）。

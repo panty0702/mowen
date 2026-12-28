@@ -1,0 +1,447 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="theme-color" content="#faf7ef" />
+    <title>墨文 Mowen · 开源中文小说创作工作台</title>
+    <meta
+      name="description"
+      content="墨文是给中文小说作者的开源桌面软件。在本地写长篇、编排大纲、整理人物与伏笔，用词云和例句研习写作。免费下载 Windows x64 安装版或免安装版。"
+    />
+    <link rel="canonical" href="https://panty0702.github.io/mowen/" />
+    <meta property="og:title" content="墨文 · 中文小说创作工作台" />
+    <meta
+      property="og:description"
+      content="写长篇，理大纲，读原句。无需注册，离线也能写。"
+    />
+    <meta property="og:type" content="website" />
+    <meta property="og:locale" content="zh_CN" />
+    <meta property="og:url" content="https://panty0702.github.io/mowen/" />
+    <meta
+      property="og:image"
+      content="https://panty0702.github.io/mowen/assets/share.png"
+    />
+    <meta property="og:image:alt" content="墨文，开源中文小说创作工作台" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <link rel="icon" type="image/svg+xml" href="./assets/mark.svg" />
+    <link
+      rel="preload"
+      href="./assets/mowen-brush.woff2"
+      as="font"
+      type="font/woff2"
+      crossorigin
+    />
+    <link rel="preload" href="./assets/qingshi-ferry.webp" as="image" />
+    <link rel="stylesheet" href="./style.css" />
+    <script src="./main.js" defer></script>
+  </head>
+  <body id="top">
+    <a class="skip" href="#main">跳到主要内容</a>
+    <svg aria-hidden="true" class="symbols" xmlns="http://www.w3.org/2000/svg">
+      <symbol id="arrow-up" viewBox="0 0 24 24">
+        <path d="M5 19 19 5M5 5h14v14" />
+      </symbol>
+      <symbol id="arrow-right" viewBox="0 0 24 24">
+        <path d="M3 12h17m-7-7 7 7-7 7" />
+      </symbol>
+      <symbol id="down" viewBox="0 0 24 24">
+        <path d="M12 3v12m-5-5 5 5 5-5M4 15v4q0 2 2 2h12q2 0 2-2v-4" />
+      </symbol>
+      <symbol id="windows" viewBox="0 0 24 24">
+        <path
+          fill="currentColor"
+          stroke="none"
+          d="M2 2h9.2v9.2H2zm10.8 0H22v9.2h-9.2zM2 12.8h9.2V22H2zm10.8 0H22V22h-9.2z"
+        />
+      </symbol>
+      <symbol id="pen" viewBox="0 0 24 24">
+        <path
+          d="m15.5 5.5 3 3M4 20l5-1 12-12a2.85 2.85 0 0 0-4-4L5 15l-1 5Zm9 0h8"
+        />
+      </symbol>
+      <symbol id="plan" viewBox="0 0 24 24">
+        <rect x="3" y="4" width="18" height="16" rx="2" />
+        <path d="M8 4v16m4-11h5m-5 5h3" />
+      </symbol>
+      <symbol id="people" viewBox="0 0 24 24">
+        <circle cx="9" cy="8" r="3.7" />
+        <path
+          d="M2 20v-1q0-4 4-4h6q4 0 4 4v1m.5-15a3.4 3.4 0 0 1 0 6.4M18 15q4 0 4 4v1"
+        />
+      </symbol>
+      <symbol id="cloud" viewBox="0 0 24 24">
+        <path d="M7 18a5.5 5.5 0 1 1 5.4-8.9A5 5 0 1 1 17 18Z" />
+      </symbol>
+      <symbol id="zoom" viewBox="0 0 24 24">
+        <path d="M4 10V4h6m4 0h6v6m0 4v6h-6m-4 0H4v-6" />
+      </symbol>
+      <symbol id="close" viewBox="0 0 24 24">
+        <path d="m5 5 14 14M5 19 19 5" />
+      </symbol>
+      <symbol id="next" viewBox="0 0 24 24"><path d="m9 5 7 7-7 7" /></symbol>
+      <symbol id="archive" viewBox="0 0 24 24">
+        <path
+          d="M12 5h8a2 2 0 0 1 2 2v11a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h6l2 1Zm0 0v2m-1 2v1m2 2v1m-2 2v1"
+        />
+      </symbol>
+    </svg>
+    <header class="header">
+      <div class="wrap header-in">
+        <a class="brand" href="#top" aria-label="墨文首页">
+          <img src="./assets/mark.svg" width="35" height="35" alt="" />
+          <span>墨文</span><span class="roman">MOWEN</span>
+        </a>
+        <nav aria-label="主导航" id="nav">
+          <a href="#workspace">功能预览</a>
+          <a href="#study">词云研习室</a>
+          <a href="#download">桌面下载</a>
+          <a href="#faq">常见问题</a>
+        </nav>
+        <div class="header-actions">
+          <a class="gh" href="https://github.com/panty0702/mowen">
+            <img
+              src="./assets/github.svg"
+              width="19"
+              height="19"
+              alt=""
+            />GitHub
+            <svg class="icon" aria-hidden="true"><use href="#arrow-up" /></svg>
+          </a>
+          <button
+            class="menu"
+            type="button"
+            aria-expanded="false"
+            aria-controls="nav"
+            aria-label="展开导航"
+            hidden
+          >
+            <span></span><span></span>
+          </button>
+        </div>
+      </div>
+    </header>
+    <main id="main">
+      <section class="hero" aria-labelledby="hero-title">
+        <img
+          class="landscape"
+          src="./assets/qingshi-ferry.webp"
+          width="1983"
+          height="793"
+          decoding="async"
+          fetchpriority="high"
+          alt=""
+        />
+        <div class="wrap hero-in">
+          <div class="copy">
+            <h1 id="hero-title">
+              <span class="logotype">墨文</span><span class="seal">开源</span>
+              <span class="tagline">中文小说创作工作台</span>
+            </h1>
+            <p>
+              梳理大纲和人物，用词云积累好词好句。<br />书稿保存在自己的电脑上，离线也能写。
+            </p>
+            <div class="buttons">
+              <a
+                class="btn primary"
+                href="https://github.com/panty0702/mowen/releases/download/v0.2.0/Mowen-Setup-0.2.0-x64.exe"
+              >
+                <svg class="icon" aria-hidden="true">
+                  <use href="#windows" /></svg
+                >下载 Windows 版
+              </a>
+              <a
+                class="btn secondary"
+                href="https://github.com/panty0702/mowen/releases/download/v0.2.0/Mowen-Portable-0.2.0-x64.zip"
+              >
+                <svg class="icon" aria-hidden="true"><use href="#down" /></svg
+                >免安装版
+              </a>
+            </div>
+            <div class="version">
+              <span>v0.2.0</span><span>Windows x64</span
+              ><a href="#download"
+                >未签名测试版
+                <svg class="icon" aria-hidden="true">
+                  <use href="#arrow-right" /></svg
+              ></a>
+            </div>
+          </div>
+        </div>
+      </section>
+      <section
+        id="workspace"
+        class="wrap work block"
+        aria-labelledby="workspace-title"
+      >
+        <div class="work-bar">
+          <h2 id="workspace-title">工作台一览</h2>
+          <div class="tabs" aria-label="工作台界面">
+            <a
+              class="tab selected"
+              id="tab-editor"
+              href="./assets/editor.webp"
+              data-description="在章节间切换，回看旧版本。右侧可按需打开写作助手，对照原文再决定如何修改。"
+              data-alt="正文创作界面，左侧选择章节，中央编辑《长夜渡山河》，右侧打开创作助手"
+            >
+              <svg class="icon" aria-hidden="true"><use href="#pen" /></svg
+              >正文创作
+            </a>
+            <a
+              class="tab"
+              id="tab-outline"
+              href="./assets/outline.webp"
+              data-description="从全书大纲拆到分卷、章节和单章写作卡。下一场戏要推进什么，动笔前就能查到。"
+              data-alt="故事大纲界面，查看《长夜渡山河》的全书大纲与分卷计划"
+            >
+              <svg class="icon" aria-hidden="true"><use href="#plan" /></svg
+              >故事大纲
+            </a>
+            <a
+              class="tab"
+              id="tab-characters"
+              href="./assets/characters.webp"
+              data-description="为主角与配角建立档案，记下动机、关系和习惯。写到重逢时，翻回去看看他们各自的秘密。"
+              data-alt="人物设定界面，列有沈砚、陆青辞和陈伯三个人物档案"
+            >
+              <svg class="icon" aria-hidden="true"><use href="#people" /></svg
+              >人物设定
+            </a>
+            <a
+              class="tab"
+              id="tab-study"
+              href="./assets/vocabulary.webp"
+              data-description="选一篇或多篇作品，看看哪些表达反复出现。点词对照例句与出处，也能把自己的练习存进素材库。"
+              data-alt="词云研习室里的三篇天庭职场示例、关键词云、词频表和原文例句"
+            >
+              <svg class="icon" aria-hidden="true"><use href="#cloud" /></svg
+              >词云研习
+            </a>
+          </div>
+        </div>
+        <figure id="preview">
+          <figcaption id="caption">
+            在章节间切换，回看旧版本。右侧可按需打开写作助手，对照原文再决定如何修改。
+          </figcaption>
+          <a
+            class="screen"
+            href="./assets/editor.webp"
+            aria-label="放大查看正文创作界面"
+          >
+            <img
+              id="screen-image"
+              width="1500"
+              height="960"
+              src="./assets/editor.webp"
+              alt="正文创作界面，左侧选择章节，中央编辑《长夜渡山河》，右侧打开创作助手"
+            />
+            <span class="expand"
+              ><svg class="icon" aria-hidden="true"><use href="#zoom" /></svg
+              >放大查看</span
+            >
+          </a>
+        </figure>
+      </section>
+      <section id="study" class="study block" aria-labelledby="study-title">
+        <div class="wrap study-grid">
+          <div class="study-intro">
+            <h2 id="study-title">词云研习室</h2>
+            <p>
+              “上班打卡”到了天庭会变成什么？<br />选一个词，读读三篇原创短篇里的写法。
+            </p>
+            <div
+              id="cloud-demo"
+              class="cloud"
+              role="group"
+              aria-label="天庭职场短篇精选词语"
+              hidden
+            ></div>
+            <noscript
+              ><p>
+                <a href="https://github.com/panty0702/mowen/tree/main/示例"
+                  >阅读完整示例和词频表 →</a
+                >
+              </p></noscript
+            >
+          </div>
+          <article class="quote-card" aria-label="词语研读">
+            <div aria-live="polite" aria-atomic="true">
+              <div class="term-row">
+                <h3 id="term">打卡石</h3>
+                <span id="stats">短语 · 出现 8 次 · 2 篇</span>
+              </div>
+              <blockquote id="example">
+                事情得从天庭新换的<mark>打卡石</mark>说起。
+              </blockquote>
+              <p id="source">《金鸡告了我一状》</p>
+            </div>
+            <div class="read-actions">
+              <a
+                class="text-link"
+                href="https://github.com/panty0702/mowen/blob/main/词云使用指南.md"
+                >研习指南
+                <svg class="icon" aria-hidden="true">
+                  <use href="#arrow-up" /></svg
+              ></a>
+              <button id="another" hidden>
+                换一句<svg class="icon" aria-hidden="true">
+                  <use href="#next" />
+                </svg>
+              </button>
+            </div>
+          </article>
+        </div>
+      </section>
+      <section
+        id="download"
+        class="wrap downloads block"
+        aria-labelledby="download-title"
+      >
+        <div class="details">
+          <h2 id="download-title">下载桌面版</h2>
+          <p>墨文 v0.2.0 · Windows x64</p>
+          <p class="notice">
+            公开测试版尚未签名，Windows
+            可能提示发行者未知。请先核对文件校验值。旧版用户升级前请备份作品。
+          </p>
+          <div class="help-links">
+            <a
+              class="text-link"
+              href="https://github.com/panty0702/mowen/releases/tag/v0.2.0"
+              >版本说明
+              <svg class="icon" aria-hidden="true"><use href="#arrow-up" /></svg
+            ></a>
+            <a
+              class="text-link"
+              href="https://github.com/panty0702/mowen/releases/download/v0.2.0/SHA256SUMS.txt"
+              >校验值
+              <svg class="icon" aria-hidden="true"><use href="#down" /></svg
+            ></a>
+            <a
+              class="text-link"
+              href="https://github.com/panty0702/mowen/blob/main/DESKTOP-README.md"
+              >安装与迁移
+              <svg class="icon" aria-hidden="true"><use href="#arrow-up" /></svg
+            ></a>
+          </div>
+        </div>
+        <div class="files">
+          <a
+            class="file"
+            href="https://github.com/panty0702/mowen/releases/download/v0.2.0/Mowen-Setup-0.2.0-x64.exe"
+          >
+            <svg class="icon" aria-hidden="true"><use href="#windows" /></svg>
+            <span
+              ><strong>Windows 安装版</strong
+              ><small>运行向导安装，创建桌面快捷方式</small></span
+            >
+            <span class="size">EXE · 130.6 MiB</span>
+            <svg class="icon" aria-hidden="true"><use href="#down" /></svg>
+          </a>
+          <a
+            class="file"
+            href="https://github.com/panty0702/mowen/releases/download/v0.2.0/Mowen-Portable-0.2.0-x64.zip"
+          >
+            <svg class="icon" aria-hidden="true"><use href="#archive" /></svg>
+            <span
+              ><strong>Windows 免安装版</strong
+              ><small>完整解压后运行 Mowen.exe</small></span
+            >
+            <span class="size">ZIP · 180.8 MiB</span>
+            <svg class="icon" aria-hidden="true"><use href="#down" /></svg>
+          </a>
+        </div>
+      </section>
+      <section id="faq" class="wrap faq block" aria-labelledby="faq-title">
+        <h2 id="faq-title">常见问题</h2>
+        <div class="questions">
+          <details>
+            <summary>墨文需要注册或付费吗？</summary>
+            <p>
+              墨文以 MIT
+              协议开源，桌面版免费下载，无需账号。写作、素材管理、词云和备份都能离线使用。AI
+              功能需要自行配置模型，所选服务商可能收取费用。
+            </p>
+          </details>
+          <details>
+            <summary>我的书稿存在哪里？会发给 AI 吗？</summary>
+            <p>
+              Windows 默认保存在
+              <code>%APPDATA%\Mowen\data</code>，也可从左下角「我的创作空间 →
+              数据与备份目录」打开。作品和备份均为明文，请定期另存。免安装版与安装版共用此目录。
+            </p>
+            <p>
+              写作和词云分析在本地完成。主动调用在线写作、审稿、拆书或封面生成时，相关资料才会发送给配置的模型服务。拆书可能分段发送整本书，请确认有权使用这些内容。
+            </p>
+          </details>
+          <details>
+            <summary>如何导入作品做词云？</summary>
+            <p>
+              在桌面版的「词云研习室」拖入 TXT、Markdown、DOCX、未加密的文字版
+              EPUB，也可以直接粘贴文本。每篇限 15 MB、300
+              万字符。可同时选多篇，按词性和出现次数筛选，导出 PNG
+              云图与附带例句的 CSV 词表。
+            </p>
+          </details>
+          <details>
+            <summary>能在网页或其他系统上写作吗？</summary>
+            <p>
+              这里是项目介绍和下载页。当前提供 Windows x64 桌面包，也可按
+              <a href="https://github.com/panty0702/mowen#从源码运行"
+                >源码说明</a
+              >
+              在自己电脑上启动浏览器版。两者通过 JSON
+              备份迁移，尚未提供云同步、macOS 或 Linux 安装包。
+            </p>
+          </details>
+          <details>
+            <summary>到哪里看开发计划，或者反馈问题？</summary>
+            <p>
+              可在
+              <a href="https://github.com/panty0702/mowen#还有哪些功能待开发"
+                >README</a
+              >
+              了解已实现的功能和待办方向，也欢迎在
+              <a href="https://github.com/panty0702/mowen/issues"
+                >GitHub Issues</a
+              >
+              留下建议。请用示例作品复现，勿上传私人书稿、连接配置或密钥。
+            </p>
+          </details>
+        </div>
+      </section>
+    </main>
+    <footer>
+      <div class="wrap foot">
+        <a href="#top" class="brand" aria-label="墨文，回到顶部"
+          ><img alt="" src="./assets/mark.svg" width="28" height="28" /><span
+            >墨文</span
+          ></a
+        >
+        <span class="credits">© 2026 panty0702 与墨文贡献者</span>
+        <div class="foot-links">
+          <a href="https://github.com/panty0702/mowen">源代码</a>
+          <a href="https://github.com/panty0702/mowen/blob/main/LICENSE"
+            >MIT 许可</a
+          >
+          <a href="https://github.com/panty0702/mowen/issues">反馈问题</a>
+          <a href="#top">回到顶部 ↑</a>
+        </div>
+      </div>
+    </footer>
+    <dialog id="viewer" aria-label="放大查看工作台">
+      <div class="viewer-in">
+        <div class="viewer-tools">
+          <span id="view-name"></span>
+          <button type="button" id="magnify">查看原尺寸</button>
+          <button type="button" id="dismiss" aria-label="关闭预览" autofocus>
+            <svg class="icon" aria-hidden="true"><use href="#close" /></svg>
+          </button>
+        </div>
+        <div class="picture">
+          <img id="large" alt="" width="1500" height="960" />
+        </div>
+      </div>
+    </dialog>
+  </body>
+</html>
