@@ -25,7 +25,7 @@ const mime = {
   ".svg": "image/svg+xml",
   ".txt": "text/plain; charset=utf-8",
 };
-async function setup(t) {
+async function setup(t, { oldCache = false } = {}) {
   await mkdir(output, { recursive: true });
   const errors = [];
   const requests = [];
@@ -43,6 +43,22 @@ async function setup(t) {
     }
     let sub = decodeURIComponent(url.pathname.slice("/mowen/".length));
     if (sub === "" || sub.endsWith("/")) sub += "index.html";
+    if (oldCache && sub === "app/sw.js") {
+      // The previous worker fetched fresh HTML but served its older shell on
+      // disconnection. Keep a tab open while we publish the current build.
+      res
+        .writeHead(200, {
+          "Content-Type": "application/javascript",
+          "Cache-Control": "no-store",
+        })
+        .end(
+          [
+            'self.addEventListener("activate", e=>e.waitUntil(self.clients.claim()));',
+            'self.addEventListener("fetch", e=>{ if(e.request.mode==="navigate") e.respondWith(fetch(e.request).catch(()=>new Response("OLD SHELL"))); });',
+          ].join("\n"),
+        );
+      return;
+    }
     const file = path.resolve(docs, sub);
     if (!file.startsWith(docs + path.sep)) {
       res.writeHead(403).end();
@@ -118,7 +134,16 @@ async function setup(t) {
     observe(page);
     return { page, context };
   };
-  return { homepage, app, open, requests, errors };
+  return {
+    homepage,
+    app,
+    open,
+    requests,
+    errors,
+    upgrade: () => {
+      oldCache = false;
+    },
+  };
 }
 const button = (area, name) => area.getByRole("button", { name, exact: true });
 const body = (page) => page.getByRole("textbox", { name: "章节正文" });
@@ -528,13 +553,11 @@ test(
       await page.reload();
       await editor(page);
       await button(page, "词云研习室").click();
-      await page
-        .getByLabel("选择作品文件")
-        .setInputFiles({
-          name: title + ".txt",
-          mimeType: "text/plain",
-          buffer: Buffer.from(text),
-        });
+      await page.getByLabel("选择作品文件").setInputFiles({
+        name: title + ".txt",
+        mimeType: "text/plain",
+        buffer: Buffer.from(text),
+      });
       await page
         .locator(".wc-meta")
         .filter({ hasText: /个关键词/ })
@@ -653,13 +676,11 @@ test(
       await page.goto(app);
       await editor(page);
       await page.locator(".web-backup-button").click();
-      await page
-        .getByLabel("导入备份文件")
-        .setInputFiles({
-          name: backup.name,
-          mimeType: "application/json",
-          buffer: backup.bytes,
-        });
+      await page.getByLabel("导入备份文件").setInputFiles({
+        name: backup.name,
+        mimeType: "application/json",
+        buffer: backup.bytes,
+      });
       await page.locator(".book-item").first().waitFor();
       await button(page, "继续创作").first().click();
       await button(page, "拆书与风格库").click();
@@ -729,13 +750,11 @@ test(
       await editor(page);
       await body(page).fill("保留我的书稿。");
       await button(page, "词云研习室").click();
-      await page
-        .getByLabel("选择作品文件")
-        .setInputFiles({
-          name: "自选参考书.txt",
-          mimeType: "text/plain",
-          buffer: Buffer.from("窗前有一只仙鹤。仙鹤背上是一盏青灯。"),
-        });
+      await page.getByLabel("选择作品文件").setInputFiles({
+        name: "自选参考书.txt",
+        mimeType: "text/plain",
+        buffer: Buffer.from("窗前有一只仙鹤。仙鹤背上是一盏青灯。"),
+      });
       await page.locator(".wc-word", { hasText: "仙鹤" }).first().waitFor();
       await saved(page);
       await page.goto(homepage);
@@ -780,5 +799,47 @@ test(
       await capture(page, "reader-trial-failure").catch(() => {});
       throw e;
     }
+  },
+);
+test(
+  "旧标签未关闭时升级离线缓存，刷新后仍能读到新划线",
+  { timeout: 43000 },
+  async (t) => {
+    const { app, open, upgrade, errors } = await setup(t, { oldCache: true });
+    const { page, context } = await open("");
+    await page.goto(app);
+    await editor(page);
+    const original = "旧版本里写下的第一句。";
+    await body(page).fill(original);
+    await saved(page);
+    await page.waitForFunction(() => !!navigator.serviceWorker.controller);
+    upgrade();
+    await page.evaluate(async () => {
+      const reg = await navigator.serviceWorker.getRegistration();
+      const switched = new Promise((resolve) =>
+        navigator.serviceWorker.addEventListener(
+          "controllerchange",
+          () => resolve(true),
+          { once: true },
+        ),
+      );
+      await reg.update();
+      await switched;
+    });
+    await button(page, "词云研习室").click();
+    await button(page, "阅读原文").click();
+    const reader = page.locator(".rd-frame");
+    await reader.locator(".rd-tip", { hasText: "洋洋洒洒" }).click();
+    await button(reader, "划线并保存").click();
+    await button(reader, "关闭阅读").click();
+    await saved(page);
+    await context.setOffline(true);
+    await page.reload();
+    await editor(page);
+    assert.equal(await body(page).inputValue(), original);
+    await button(page, "词云研习室").click();
+    await button(page, "阅读原文").click();
+    await reader.locator(".rd-saved").first().waitFor();
+    assert.deepEqual(errors, []);
   },
 );

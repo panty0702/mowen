@@ -17,6 +17,10 @@ self.addEventListener("install", (event) => {
           (url) => new Request(url, { cache: "reload", credentials: "omit" }),
         ),
       );
+      // A network-first navigation can already be running the new editor.
+      // Once all its files are present, switch the offline shell too. Waiting
+      // for every old tab to close would restore an older reader offline.
+      await self.skipWaiting();
     })(),
   );
 });
