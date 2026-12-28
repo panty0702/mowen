@@ -28,6 +28,13 @@ const notices = [
   ["jieba-rs", "vendor/jieba-rs.LICENSE"],
   ["jieba", "vendor/jieba.LICENSE"],
   ["阅读词典 / Chinese Wiktionary contributors", "vendor/reading-zh.md"],
+  ["教育部國語辭典 / CC BY-ND 3.0 TW", "vendor/moe/NOTICE.md"],
+  ["OpenCC / 字形检索表", "vendor/opencc.LICENSE"],
+  ["wllama / 本机推理", "node_modules/@wllama/wllama/LICENCE"],
+  [
+    "llama.cpp / 08c00f2becc85024ef5cb4d705e402bf9a65b0a0",
+    "vendor/llama.cpp.LICENSE",
+  ],
   ["中华古诗词数据库 / chinese-poetry", "vendor/chinese-poetry.LICENSE"],
   ["react-remove-scroll-bar", "vendor/react-remove-scroll-bar.LICENSE"],
   ["Tailwind CSS", "node_modules/tailwindcss/LICENSE"],

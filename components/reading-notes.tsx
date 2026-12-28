@@ -12,12 +12,22 @@ import {
   Search,
   Trash2,
 } from "lucide-react";
-import { type Excerpt } from "@/lib/creative-library";
-import { excerptRows, type Explanation } from "@/lib/reading-annotation";
-import { passage, signalNames, wikiLink } from "@/lib/reading-guides";
+import {
+  type Excerpt,
+  type ReadingInterpretation,
+} from "@/lib/creative-library";
+import {
+  excerptRows,
+  noteLabel,
+  methodName,
+  type Explanation,
+} from "@/lib/reading-annotation";
+import { signalNames, wikiLink } from "@/lib/reading-guides";
 import { reason, type ReadingHit } from "@/lib/reading-index";
 import { exportRows } from "@/lib/word-export";
-import { exampleLink } from "@/lib/reading-passages";
+import { DictionaryLayers } from "./reading-dictionary";
+import { ReadingAI, type ModelState } from "./reading-ai";
+import { lessonSource, ruleSource, type Lookup } from "@/lib/reading-authority";
 
 export function ReadingHints({
   picks,
@@ -81,7 +91,16 @@ export function ReadingHints({
               </small>
             </span>
             <span className="rd-preview">
-              {h.meaning || h.examples?.[0]?.title || h.use || reason[h.kind]}
+              {h.meaning
+                ? (h.lesson ? "AI 预写 · " : "维基简释 · ") + h.meaning
+                : h.examples?.[0]?.title ||
+                  (h.authority
+                    ? (h.authority === "I"
+                        ? "《成語典》"
+                        : "《重編國語辭典修訂本》") + " · 查看原条目"
+                    : h.use
+                      ? "本地提示 · " + h.use
+                      : reason[h.kind])}
             </span>
           </button>
         ))}
@@ -99,10 +118,11 @@ export function ReadingHints({
       <details className="rd-footnote">
         <summary>这些提示怎么选出来的？</summary>
         <p>
-          数字按本篇的字面匹配次数统计。低频用词需同时满足本篇只出现一两次、分词识别、结巴词典频次较低且有释义。书面用词另参考辞书标签和墨文笔记，最多出现三次。
+          数字按本篇的字面匹配次数统计。低频用词需同时满足本篇只出现一两次、分词识别、结巴词典频次较低且有释义。书面用词另参考辞书标签和墨文
+          AI 预写笔记，最多出现三次。
         </p>
         <p>
-          长短语会单独比对。引语提示和短语词表只能给出线索，不能证明一句话是谚语。搭配恰不恰当，仍要读原句。
+          长短语会单独比对。《成語典》收词和《重編》标为谚语的条目也可直接触发提示。引语提示和短语词表只能给出线索，不能证明一句话是谚语。搭配恰不恰当，仍要读原句。
         </p>
       </details>
     </>
@@ -116,6 +136,11 @@ export function ReadingComment({
   onCreate,
   onRemove,
   onNote,
+  onInterpretation,
+  model,
+  lookup,
+  retry,
+  onConsult,
   onJump,
   onSend,
   onFavorite,
@@ -130,6 +155,11 @@ export function ReadingComment({
   onCreate: () => void;
   onRemove: () => void;
   onNote: (s: string) => void;
+  onInterpretation: (v?: ReadingInterpretation) => void;
+  model: ModelState;
+  lookup?: Lookup;
+  retry: () => void;
+  onConsult: (word: string) => void;
   onJump?: (step: number) => void;
   onSend: () => void;
   onFavorite: () => void;
@@ -147,8 +177,18 @@ export function ReadingComment({
         用鼠标拖选，或在手机上长按选词。点击彩色词语也能查看注解，再按「划线并保存」收入摘录本。
       </div>
     );
-  const ref = passage(entry.classic);
+  const wiki = entry.provenance?.glosses.filter((g) => g.kind === "wiki") ?? [];
+  const lesson =
+    entry.provenance?.glosses.filter((g) => g.kind === "lesson") ?? [];
   const links = entry.references.filter(wikiLink);
+  const method = entry.provenance?.method;
+  const jumpTo = (target: string) => {
+    const panel = document.querySelector(".rd-note");
+    const el = panel?.querySelector<HTMLElement>(target);
+    el?.scrollIntoView({ block: "start", behavior: "instant" });
+    if (el?.matches("label"))
+      el.querySelector("textarea")?.focus({ preventScroll: true });
+  };
   return (
     <div className="rd-note">
       <div className="rd-summary">
@@ -190,84 +230,140 @@ export function ReadingComment({
           <Check size={15} /> 已收入摘录本
         </div>
       )}
-      <section>
-        <h4>释义</h4>
-        <p className="rd-definition">
-          {entry.meaning ||
-            (loading
-              ? "正在查询本地词典…"
-              : "没有匹配到可靠释义。可在批注里记下自己的理解。")}
-        </p>
-        {links.length > 0 && (
-          <div className="rd-cites">
-            中文维基词典贡献者 · 简释经选取和转简 ·{" "}
-            <a
-              href="https://creativecommons.org/licenses/by-sa/4.0/"
-              target="_blank"
-              rel="noopener noreferrer"
-            >
-              CC BY-SA 4.0
-            </a>
-            <div>
-              {links.map((w) => (
-                <a
-                  key={w}
-                  href={wikiLink(w)}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                >
-                  {w}
-                  <ArrowUpRight size={12} />
-                </a>
+      <nav className="rd-toc" aria-label="注解分层导航">
+        {[
+          ["辞书", "[data-layer=dictionary]"],
+          ["典故", "[data-layer=origin]"],
+          ["用例", "[data-layer=examples]"],
+          ["辨析", "[data-layer=usage]"],
+          ["AI 解读", ".rd-ai"],
+          [saved ? "批注" : "写批注", saved ? "label" : ".rd-primary"],
+        ].map(([label, target]) => (
+          <button
+            key={target}
+            disabled={target === ".rd-primary" && loading}
+            title={target === ".rd-primary" ? "划线并保存，开始写批注" : label}
+            onClick={() => {
+              if (target !== ".rd-primary") return jumpTo(target);
+              onCreate();
+              requestAnimationFrame(() => jumpTo("label"));
+            }}
+          >
+            {label}
+          </button>
+        ))}
+      </nav>
+      <DictionaryLayers
+        result={lookup}
+        retry={retry}
+        classic={entry.classic}
+        examples={entry.examples}
+        onSearch={onConsult}
+        recorded={entry.provenance?.dictionaries}
+        legacy={!entry.provenance}
+      />
+      {(wiki.length > 0 || lesson.length > 0 || !entry.provenance) && (
+        <section className="rd-supplement">
+          <h4>补充简释</h4>
+          {!entry.provenance && (
+            <>
+              <small>
+                旧版摘录 · 释义来源未逐条记录，可能混有 AI 预写内容。
+              </small>
+              <p className="rd-definition">
+                {entry.meaning || "旧版未留释义。"}
+              </p>
+            </>
+          )}
+          {wiki.length > 0 && (
+            <>
+              <div className="rd-chip rd-community">社区编辑 · 维基词典</div>
+              {wiki.map((g) => (
+                <p key={g.term} className="rd-gloss">
+                  <a href={wikiLink(g.head)} target="_blank" rel="noreferrer">
+                    {g.term}
+                  </a>
+                  　{[g.reading, g.text].filter(Boolean).join("  ")}
+                </p>
               ))}
+            </>
+          )}
+          {!!links.length && (
+            <div className="rd-cites">
+              中文维基词典贡献者 · 简释经选取和转简 ·{" "}
+              <a
+                href="https://creativecommons.org/licenses/by-sa/4.0/"
+                target="_blank"
+                rel="noreferrer"
+              >
+                CC BY-SA 4.0
+              </a>
+              <div>
+                {links.map((w) => (
+                  <a
+                    key={w}
+                    href={wikiLink(w)}
+                    target="_blank"
+                    rel="noreferrer"
+                  >
+                    {w}
+                    <ArrowUpRight size={12} />
+                  </a>
+                ))}
+              </div>
             </div>
-          </div>
-        )}
-      </section>
-      <section>
+          )}
+          {lesson.length > 0 && (
+            <>
+              <span className="rd-chip rd-violet">墨文 AI 预写</span>
+              <p className="rd-definition">
+                {lesson.map((g) => (
+                  <span key={g.term} style={{ display: "block" }}>
+                    <a
+                      href={lessonSource(g.term)}
+                      target="_blank"
+                      rel="noreferrer"
+                    >
+                      「{g.term}」<ArrowUpRight size={11} />
+                    </a>{" "}
+                    {[g.reading, g.text].filter(Boolean).join("  ")}
+                  </span>
+                ))}
+              </p>
+            </>
+          )}
+        </section>
+      )}
+      <section className="rd-guidance">
         <h4>写作观察</h4>
+        {method ? (
+          <a
+            href={
+              method === "lesson"
+                ? lessonSource(lesson[0]?.term ?? entry.text)
+                : ruleSource(method)
+            }
+            className={
+              "rd-chip " + (method === "lesson" ? "rd-violet" : "rd-local")
+            }
+            target="_blank"
+            rel="noreferrer"
+          >
+            {methodName(entry)} <ArrowUpRight size={11} />
+          </a>
+        ) : (
+          <small>{methodName(entry)}</small>
+        )}
         <p>{entry.hint}</p>
-      </section>
-      <section>
-        <h4>典籍用例与相关故事</h4>
-        {ref && (
+        {entry.studyExample && (
           <>
-            <a
-              className="rd-ref"
-              href={ref.url}
-              target="_blank"
-              rel="noopener noreferrer"
-            >
-              {ref.title}
-              <ArrowUpRight size={14} />
-            </a>
-            <p>{ref.detail}</p>
+            <span className="rd-chip rd-violet">AI 预写 · 练习示范</span>
+            <p>{entry.studyExample}</p>
+            <small>来自《{entry.title}》随附练习册</small>
           </>
         )}
-        {entry.examples.map((e) => (
-          <div className="rd-example" key={e.file + e.line}>
-            {exampleLink(e) ? (
-              <a
-                className="rd-ref"
-                href={exampleLink(e)}
-                target="_blank"
-                rel="noopener noreferrer"
-              >
-                {e.title}
-                <ArrowUpRight size={14} />
-              </a>
-            ) : (
-              e.title
-            )}
-            <blockquote>{e.quote}</blockquote>
-          </div>
-        ))}
-        {ref || entry.examples.length ? (
-          <small>相关用例供核对，版本文字可能有异，不断定最早出处。</small>
-        ) : (
-          <p className="rd-faint">暂未收录可核对的典籍出处。</p>
-        )}
       </section>
+      <ReadingAI saved={saved} state={model} onChange={onInterpretation} />
       <section>
         <h4>书中位置</h4>
         <p className="rd-cite">
@@ -277,7 +373,7 @@ export function ReadingComment({
       </section>
       {saved && (
         <label>
-          我的批注
+          {noteLabel(saved)}
           <textarea
             placeholder="这个词好在哪里？换个情境写一句…"
             value={saved.note}
@@ -288,12 +384,12 @@ export function ReadingComment({
       )}
       <div className="rd-links">
         {entry.text.length <= 32 && (
-          <button disabled={favorite} onClick={onFavorite}>
+          <button disabled={favorite || loading} onClick={onFavorite}>
             <Bookmark size={14} />
             {favorite ? "已收藏词语" : "收藏词语"}
           </button>
         )}
-        <button onClick={onSend}>
+        <button disabled={loading} onClick={onSend}>
           <NotebookPen size={14} />
           存入素材库
         </button>
@@ -333,7 +429,16 @@ export function ExcerptList({
     (e) =>
       (all || e.sourceId === sourceId) &&
       (!q ||
-        [e.title, e.text, e.note, e.meaning]
+        [
+          e.title,
+          e.text,
+          e.note,
+          e.meaning,
+          e.interpretation?.analysis,
+          e.interpretation?.writing,
+          e.studyExample,
+          ...(e.provenance?.dictionaries.map((s) => s.head) ?? []),
+        ]
           .join(" ")
           .toLowerCase()
           .includes(q)),
@@ -372,6 +477,11 @@ export function ExcerptList({
           <button className="rd-tip" key={e.id} onClick={() => onRead(e)}>
             <span className="rd-quote">{e.text}</span>
             {e.note && <span className="rd-preview">{e.note}</span>}
+            {(e.interpretation || e.studyExample) && (
+              <span className="rd-chip rd-violet">
+                {e.interpretation ? "含本机 AI 解读" : "含 AI 示范"}
+              </span>
+            )}
             <small>
               <BookOpen size={13} />《{e.title}》 · {e.location}
             </small>

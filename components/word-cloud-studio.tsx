@@ -607,6 +607,7 @@ export function WordCloudStudio({
           sources={sources}
           allSources={[...book, ...draftBooks, ...vocabularySamples]}
           initial={reader.entry}
+          dictionary={reader.dictionary}
           study={study}
           change={change}
           terms={terms}

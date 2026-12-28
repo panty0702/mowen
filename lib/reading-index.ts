@@ -9,6 +9,7 @@ export type DictionaryRow = [string, string, Signal, string, string];
 export type ReadingHit = TeachingEntry & {
   start: number;
   count: number;
+  authority?: "I" | "P" | "R";
   examples?: Example[];
 };
 export type BookIndex = { hits: ReadingHit[]; complete: boolean };
@@ -73,7 +74,17 @@ export function prepareEntries(rows: DictionaryRow[]) {
   }
   for (const lesson of guides) {
     for (const word of variants(lesson.word)) {
-      lexicon.set(word, { ...lesson, word });
+      const existing = lexicon.get(word);
+      // A writing lesson and a contributor gloss may refer to the same word.
+      // Preserve both and never attach the wiki URL to generated prose.
+      const community = existing?.wiki
+        ? {
+            wiki: existing.wiki,
+            meaning: existing.meaning,
+            reading: existing.reading,
+          }
+        : existing?.community;
+      lexicon.set(word, { ...lesson, word, lesson: true, community });
     }
   }
   return lexicon;

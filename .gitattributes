@@ -9,6 +9,8 @@
 *.woff2 binary
 *.wasm binary
 *.bin binary
+*.pdf binary
+vendor/moe/*.bin linguist-generated=true
 docs/app/assets/*.js binary
 docs/app/assets/*.css binary
 docs/app/** linguist-generated=true

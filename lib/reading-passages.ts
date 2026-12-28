@@ -4,6 +4,22 @@ import type { Excerpt } from "./creative-library";
 export type Example = Excerpt["examples"][number];
 export type PassageGroup = [string, string, [number, string, string][]];
 
+// Keep multi-period anthologies unlabelled rather than dating each work by
+// the year its collection was edited.
+const periods = new Map<string, string>([
+  ["shijing", "先秦"],
+  ["lunyu", "先秦"],
+  ["mengzi", "先秦"],
+  ["唐诗三百首", "唐"],
+  ["poetrys", "五代"],
+  ["宋词三百首", "宋"],
+  ["纳兰性德诗集", "清"],
+]);
+export function sourcePeriod(file: string) {
+  const era = periods.get(file);
+  return era ? era + " · " : "";
+}
+
 export function exampleLink(example: Example) {
   if (!Object.hasOwn(manifest.files, example.file)) return "";
   const file = manifest.files[example.file as keyof typeof manifest.files];
@@ -34,7 +50,7 @@ function referenceIndex(groups: PassageGroup[]) {
   }
   for (const [file, title, lines] of groups) {
     for (const [line, quote, original] of lines) {
-      const example = { file, title, line, quote };
+      const example = { file, title, line, quote: original || quote };
       for (const variant of original ? [quote, original] : [quote]) {
         const pieces = variant.split(/[^\u3400-\u9fff]+/u).filter(Boolean);
         for (let j = 0; j < pieces.length; j++) {

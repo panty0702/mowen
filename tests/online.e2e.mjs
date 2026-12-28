@@ -15,6 +15,7 @@ const docs = path.resolve(
   process.env.MOWEN_VERIFY_PAGES === "1" ? "work/pages-online" : "docs",
 );
 const mime = {
+  ".pdf": "application/pdf",
   ".html": "text/html; charset=utf-8",
   ".js": "text/javascript; charset=utf-8",
   ".css": "text/css; charset=utf-8",
@@ -765,6 +766,7 @@ test(
         .waitFor();
       await reader.locator(".rd-tip", { hasText: "洋洋洒洒" }).click();
       await reader.getByText("写作观察").waitFor();
+      await reader.locator(".rd-verbatim").first().waitFor();
       await capture(page, "reader-demo");
       await button(reader, "划线并保存").click();
       await button(reader, "收藏词语").click();
@@ -841,5 +843,176 @@ test(
     await button(page, "阅读原文").click();
     await reader.locator(".rd-saved").first().waitFor();
     assert.deepEqual(errors, []);
+  },
+);
+test(
+  "分层注解、原表定位、离线多音与本机 AI 预览",
+  { timeout: 220000 },
+  async (t) => {
+    const { app, open, errors, requests } = await setup(t);
+    const { page, context } = await open();
+    const r = page.locator(".rd-frame");
+    const panel = r.locator(".rd-tabs");
+    const cards = r.locator(".rd-dict-card");
+    const search = async (word) => {
+      await r.getByLabel("查询辞书词目").fill(word);
+      await button(r, "查词").click();
+    };
+    try {
+      await page.goto(app + "#dictionary");
+      await cards.first().filter({ hasText: "《成語典》" }).waitFor();
+      assert.equal(await r.getByLabel("查询辞书词目").inputValue(), "一毛不拔");
+      await capture(page, "reader-idiom");
+      await button(panel, "细读提示").click();
+      await r.locator(".rd-tip", { hasText: "洋洋洒洒" }).waitFor();
+      await page.waitForFunction(() => !!navigator.serviceWorker.controller);
+      await context.setOffline(true);
+      await page.reload();
+      await r.getByLabel("查询辞书词目").waitFor();
+      await button(panel, "细读提示").click();
+      await r.locator(".rd-tip", { hasText: "洋洋洒洒" }).click();
+      await r.locator(".rd-verbatim").first().waitFor();
+      assert.equal(await cards.count(), 2);
+      assert.ok((await cards.first().innerText()).includes("洋洋灑灑"));
+      await button(r, "划线并保存").click();
+      await r.getByLabel("我的批注").fill("我自己的句子");
+      await button(panel, "查辞书").click();
+      await button(r, "一毛不拔").click();
+      await cards.first().filter({ hasText: "孟子" }).waitFor();
+      assert.equal(await cards.count(), 3);
+      const primary = cards.first();
+      assert.match(
+        await primary.locator(".rd-origin a").first().getAttribute("href"),
+        /respub\/download\/dict_idioms_2020_20260929\.zip$/,
+      );
+      assert.match(
+        await primary
+          .getByRole("link", { name: "汉典对照" })
+          .getAttribute("href"),
+        /^https:\/\/www\.zdic\.net\/hans\//,
+      );
+      await primary.locator(".rd-origin summary").click();
+      assert.equal(await primary.locator("dt").count(), 22);
+      const pdf = primary.getByRole("link", { name: "使用说明 PDF" });
+      const fetched = await pdf.evaluate(async (el) => {
+        const r = await fetch(el.href);
+        return (await r.blob()).slice(0, 5).text();
+      });
+      assert.equal(fetched, "%PDF-");
+      await primary.locator(".rd-origin summary").click();
+      for (const [layer, field] of [
+        ["origin", "典源文獻名稱"],
+        ["examples", "書證"],
+        ["usage", "辨識-異"],
+      ]) {
+        const sec = r.locator("[data-layer=" + layer + "]");
+        await sec.locator(".rd-doc>summary").first().click();
+        await sec.locator("dt").filter({ hasText: field }).first().waitFor();
+        if (layer === "usage") {
+          await sec.getByRole("table", { name: "辨識-例句" }).waitFor();
+          await sec
+            .getByRole("table", { name: "辨識-例句" })
+            .evaluate((el) => el.scrollIntoView({ block: "center" }));
+          await capture(page, "reader-synonyms");
+          await page.setViewportSize({ width: 320, height: 720 });
+          assert.ok(
+            await r
+              .locator(".rd-info")
+              .evaluate((el) => el.scrollWidth <= el.clientWidth + 1),
+          );
+          await page.setViewportSize({ width: 1440, height: 920 });
+        }
+      }
+      await search("踟蹰");
+      await r.locator(".rd-example", { hasText: "静女" }).waitFor();
+      assert.ok((await cards.first().innerText()).includes("踟躕"));
+      await r.locator(".rd-info").evaluate((el) => (el.scrollTop = 0));
+      await capture(page, "reader-official");
+      await search("蹒跚");
+      await cards.first().filter({ hasText: "蹣跚" }).waitFor();
+      assert.ok((await cards.first().innerText()).includes("pán shān"));
+      await cards.last().locator("summary").first().click();
+      assert.ok((await cards.last().innerText()).includes("mán shān"));
+      await search("墨");
+      const mini = cards.filter({ hasText: "《國語小字典》" });
+      await mini.locator("summary").first().click();
+      await mini.locator("ruby rt").first().waitFor();
+      assert.match(
+        await mini.locator(".rd-verbatim").textContent(),
+        /&&文ㄨㄣˊ/,
+      );
+      assert.ok(
+        !(await mini.locator(".rd-verbatim").innerText()).includes("&&"),
+      );
+      await mini.evaluate((el) => el.scrollIntoView({ block: "center" }));
+      await capture(page, "reader-ruby");
+      await search("行");
+      await cards.nth(10).waitFor();
+      assert.equal(await cards.count(), 11);
+      assert.equal(
+        await cards.filter({ hasText: "《國語小字典》" }).count(),
+        3,
+      );
+      await search("鳄霜麂穹");
+      await r.getByText("已加载的辞书中未找到对应词条。").waitFor();
+      assert.equal(await cards.count(), 0);
+      await button(panel, "词句注解").click();
+      assert.equal(await r.locator(".rd-dictionaries .rd-warn").count(), 0);
+      await button(r.locator(".rd-toc"), "AI 解读").click();
+      assert.equal(await r.getByLabel("我的批注").inputValue(), "我自己的句子");
+      const input = r.getByLabel("选择本机 GGUF 模型");
+      await input.setInputFiles({
+        name: "invalid.gguf",
+        mimeType: "application/octet-stream",
+        buffer: Buffer.from("invalid"),
+      });
+      await r.locator(".rd-ai [role=alert]").waitFor();
+      assert.equal(await r.locator(".rd-ai-output").count(), 0);
+      if (process.env.MOWEN_TEST_MODEL) {
+        await input.setInputFiles(process.env.MOWEN_TEST_MODEL);
+        await button(r, "解读这句话").click({ timeout: 80000 });
+        await r.locator(".rd-ai-preview").waitFor({ timeout: 120000 });
+        assert.match(
+          await r.locator(".rd-ai-output p").first().textContent(),
+          /\p{Script=Han}/u,
+        );
+        await capture(page, "reader-local-ai");
+        await button(r, "保存这次解读").click();
+        await button(r, "移除已存解读").waitFor();
+        await button(r, "卸载模型").click();
+        t.diagnostic("真实 GGUF 模型在断网网页完成推理，预览、保留和卸载通过");
+      }
+      await panel.locator("button", { hasText: "摘录本" }).click();
+      const csv = (await download(page, r, "导出 CSV")).bytes.toString("utf8");
+      for (const value of [
+        "我自己的句子",
+        "155187",
+        "dict_revised_2015_20260929.zip",
+        "AI 预写词义",
+        "CC BY-SA 4.0",
+      ]) {
+        assert.ok(csv.includes(value), value);
+      }
+      if (process.env.MOWEN_TEST_MODEL) assert.ok(csv.includes("wllama-4.1.0"));
+      await button(r, "关闭阅读").click();
+      await saved(page);
+      await page.reload();
+      await editor(page);
+      await button(page, "词云研习室").click();
+      await button(page, "阅读原文").click();
+      await r.locator(".rd-tabs button", { hasText: "摘录本" }).click();
+      await button(r, "全部作品").click();
+      await r.locator(".rd-tip", { hasText: "洋洋洒洒" }).click();
+      await cards.first().waitFor();
+      assert.equal(await r.getByLabel("我的批注").inputValue(), "我自己的句子");
+      if (process.env.MOWEN_TEST_MODEL)
+        await button(r, "移除已存解读").waitFor();
+      assert.deepEqual(errors, []);
+      assert.ok(!requests.some((u) => /\/api\/|[?]/.test(u)));
+    } catch (e) {
+      t.diagnostic(JSON.stringify(errors.slice(0, 6)));
+      await capture(page, "reader-lookup-failure").catch(() => {});
+      throw e;
+    }
   },
 );

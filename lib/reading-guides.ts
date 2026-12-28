@@ -1,5 +1,5 @@
-// Hand-written teaching notes. These point to related passages, never a
-// claim of first attestation. No external text is loaded into the reader.
+// AI-authored teaching notes bundled since v0.3.0. These point to related
+// passages, never a claim of first attestation. Show separately from sources.
 const works = {
   lantern: [
     "辛弃疾《青玉案·元夕》",
@@ -94,6 +94,8 @@ export type TeachingEntry = {
   use?: string;
   classic?: string;
   wiki?: string;
+  lesson?: boolean;
+  community?: { wiki: string; meaning: string; reading?: string };
 };
 type Lesson = [string, Signal, string, string, string, Work?];
 // One idea per entry. In particular, explain what changes when a writer

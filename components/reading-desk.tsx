@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useMemo, useRef, useState } from "react";
 import {
   BookOpen,
   Check,
@@ -14,12 +14,10 @@ import {
 import { toast } from "sonner";
 import type { Excerpt, WordStudy } from "@/lib/creative-library";
 import type { SourceText, Term } from "@/lib/vocabulary";
-import {
-  type BookIndex,
-  indexBook,
-  readingPicks,
-  wordIndex,
-} from "@/lib/reading-index";
+import { readingPicks, wordIndex } from "@/lib/reading-index";
+import { useReadingIndex, useReadingLookup } from "@/hooks/use-reading-index";
+import { DictionarySearch } from "./reading-dictionary";
+import { useReadingModel } from "./reading-ai";
 import {
   anchored,
   enclosing,
@@ -28,9 +26,7 @@ import {
   position,
   type Snippet,
 } from "@/lib/reading-text";
-import { explain } from "@/lib/reading-annotation";
-import { passage, wikiLink } from "@/lib/reading-guides";
-import { exampleLink } from "@/lib/reading-passages";
+import { explain, transferText } from "@/lib/reading-annotation";
 import {
   Dialog,
   DialogContent,
@@ -41,13 +37,19 @@ import { ReadingPage } from "./reading-page";
 import { ExcerptList, ReadingComment, ReadingHints } from "./reading-notes";
 import type { SavedEntry } from "./word-study";
 
-export type ReaderTarget = { id: string; entry?: Excerpt; trial?: boolean };
+export type ReaderTarget = {
+  id: string;
+  entry?: Excerpt;
+  trial?: boolean;
+  dictionary?: boolean;
+};
 type Props = {
   warning?: string;
   source: SourceText;
   sources: SourceText[];
   allSources: SourceText[];
   initial?: Excerpt;
+  dictionary?: boolean;
   study: WordStudy;
   change: (patch: Partial<WordStudy>) => void;
   terms: Term[];
@@ -59,48 +61,16 @@ type Props = {
   onFavorite: (item: SavedEntry) => void;
   onSend: (item: SavedEntry) => void;
 };
-const panels = ["细读提示", "词句注解", "摘录本"] as const;
+const panels = ["细读提示", "词句注解", "查辞书", "摘录本"] as const;
 type Pane = (typeof panels)[number];
 
-function useIndex(text: string) {
-  const [result, setResult] = useState<BookIndex>();
-  const [attempt, retry] = useState(0);
-  useEffect(() => {
-    let worker: Worker | undefined;
-    const fallback = () => {
-      worker?.terminate();
-      setResult(indexBook(text, []));
-    };
-    try {
-      worker = new Worker(
-        new URL("../lib/reading-worker.ts", import.meta.url),
-        { type: "module" },
-      );
-      worker.onmessage = ({ data }) => {
-        worker?.terminate();
-        setResult(data);
-      };
-      worker.onerror = fallback;
-      worker.postMessage(text);
-    } catch {
-      fallback();
-    }
-    return () => worker?.terminate();
-  }, [text, attempt]);
-  return {
-    result,
-    retry: () => {
-      setResult(undefined);
-      retry((n) => n + 1);
-    },
-  };
-}
 export function ReadingDesk({
   warning,
   source,
   sources,
   allSources,
   initial,
+  dictionary,
   study,
   change,
   terms,
@@ -113,7 +83,11 @@ export function ReadingDesk({
   onSend,
 }: Props) {
   const { id, text } = source;
-  const { result, retry } = useIndex(text);
+  const { result, retry, session } = useReadingIndex(text);
+  const model = useReadingModel();
+  const [dictionaryWord, setDictionaryWord] = useState(
+    dictionary ? "一毛不拔" : "",
+  );
   const index = useMemo(() => locateText(text), [text]);
   const { pages, headings, chapterStarts } = index;
   const local = useMemo(
@@ -149,8 +123,10 @@ export function ReadingDesk({
   );
   const [keywords, setKeywords] = useState(true);
   const [clues, setClues] = useState(true);
-  const [pane, setPane] = useState<Pane>(initial ? "词句注解" : "细读提示");
-  const [reveal, setReveal] = useState(!!initial);
+  const [pane, setPane] = useState<Pane>(
+    dictionary ? "查辞书" : initial ? "词句注解" : "细读提示",
+  );
+  const [reveal, setReveal] = useState(!!(initial || dictionary));
   const info = useRef<HTMLDivElement>(null);
   const [find, setFind] = useState("");
   const [searching, setSearching] = useState(false);
@@ -203,9 +179,14 @@ export function ReadingDesk({
           ?.item
       : undefined;
   const stale = !!saved && !focus;
+  const lookup = useReadingLookup(session, saved?.text ?? focus?.text);
+  const standalone = useReadingLookup(
+    session,
+    pane === "查辞书" ? dictionaryWord : undefined,
+  );
   const annotation = useMemo(
-    () => (focus ? explain(source, index, focus, byWord) : undefined),
-    [source, index, focus, byWord],
+    () => (focus ? explain(source, index, focus, byWord, lookup) : undefined),
+    [source, index, focus, byWord, lookup],
   );
   const shown = saved || annotation;
   const hit = focus ? byWord.get(focus.text) : undefined;
@@ -279,12 +260,13 @@ export function ReadingDesk({
     jump({ start: at, text: word });
   }
   function save() {
-    if (!annotation || saved || !result) return;
+    if (!annotation || saved || !result || !lookup) return;
     const entry = {
       ...annotation,
       id: crypto.randomUUID(),
       createdAt: new Date().toISOString(),
       note: "",
+      noteBy: "reader" as const,
     };
     change({ excerpts: [entry, ...study.excerpts] });
     setActiveId(entry.id);
@@ -298,31 +280,13 @@ export function ReadingDesk({
   }
   function transfer(asNote: boolean) {
     if (!shown) return;
-    const ref = passage(shown.classic);
-    const note = [
-      shown.text,
-      shown.location,
-      shown.meaning,
-      shown.hint,
-      ref?.title,
-      ref?.url,
-      ...shown.examples.map(
-        (e) => e.title + " " + e.quote + " " + exampleLink(e),
-      ),
-      saved?.note,
-      shown.references.length
-        ? "中文维基词典贡献者 · 简释经选取和转简 · CC BY-SA 4.0 https://creativecommons.org/licenses/by-sa/4.0/"
-        : null,
-      ...shown.references.map(wikiLink),
-    ]
-      .filter(Boolean)
-      .join("\n");
+    const note = transferText(shown, saved);
     const item = {
       word: shown.text,
       title: shown.title,
       category: "阅读摘录",
       example: shown.context,
-      note: note.slice(0, 6000),
+      note,
     };
     if (asNote)
       onSend({
@@ -331,6 +295,20 @@ export function ReadingDesk({
           shown.text.length > 42 ? shown.text.slice(0, 40) + "…" : shown.text,
       });
     else onFavorite(item);
+  }
+  function patchSaved(
+    patch: Partial<Pick<Excerpt, "interpretation" | "note" | "noteBy">>,
+  ) {
+    if (saved)
+      change({
+        excerpts: study.excerpts.map((e) =>
+          e.id === saved.id ? { ...e, ...patch } : e,
+        ),
+      });
+  }
+  function consult(word: string) {
+    setDictionaryWord(word);
+    show("查辞书");
   }
   const heading = enclosing(chapterStarts, focus?.start ?? seek ?? base);
   return (
@@ -597,6 +575,7 @@ export function ReadingDesk({
                 细读提示
               </button>
               <button onClick={() => show("词句注解")}>词句注解</button>
+              <button onClick={() => show("查辞书")}>查辞书</button>
               <button onClick={() => show("摘录本")}>
                 <NotebookTabs size={15} />
                 摘录本 {local.length}
@@ -637,27 +616,39 @@ export function ReadingDesk({
                   retry={result && !result.complete ? retry : undefined}
                 />
               )}
+              {pane === "查辞书" && (
+                <DictionarySearch
+                  term={dictionaryWord}
+                  result={standalone}
+                  retry={retry}
+                  onSearch={consult}
+                  suggested={shown?.text}
+                />
+              )}
               {pane === "词句注解" && (
                 <ReadingComment
-                  key={saved?.id ?? focus?.start ?? "intro"}
+                  key={
+                    saved?.id ??
+                    (focus ? focus.start + "-" + focus.text : "intro")
+                  }
                   entry={shown}
                   hit={hit}
                   saved={saved}
                   onCreate={save}
                   onRemove={remove}
-                  onNote={(note) => {
-                    if (saved)
-                      change({
-                        excerpts: study.excerpts.map((e) =>
-                          e.id === saved.id ? { ...e, note } : e,
-                        ),
-                      });
-                  }}
+                  onNote={(note) => patchSaved({ note, noteBy: "reader" })}
+                  onInterpretation={(interpretation) =>
+                    patchSaved({ interpretation })
+                  }
+                  model={model}
+                  lookup={lookup}
+                  retry={retry}
+                  onConsult={consult}
                   onJump={other ? (s) => search(focus!.text, s) : undefined}
                   onFavorite={() => transfer(false)}
                   onSend={() => transfer(true)}
                   favorite={study.saved.some((s) => s.word === shown?.text)}
-                  loading={!result}
+                  loading={!result || !lookup}
                   stale={stale}
                   location={focus ? position(index, focus.start) : undefined}
                 />

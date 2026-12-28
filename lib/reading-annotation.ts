@@ -4,6 +4,14 @@ import { passage, wikiLink } from "./reading-guides";
 import type { ReadingHit } from "./reading-index";
 import { relatedExamples, exampleLink } from "./reading-passages";
 import {
+  dictionaryCitation,
+  lessonSource,
+  ruleSource,
+  modelSource,
+  books,
+  type Lookup,
+} from "./reading-authority";
+import {
   contextFor,
   position,
   type Snippet,
@@ -185,6 +193,7 @@ export function explain(
   index: LocationIndex,
   span: Snippet,
   hits: Map<string, ReadingHit>,
+  lookupResult?: Lookup,
 ): Explanation {
   const context = contextFor(source.text, span);
   const core = trimPunctuation(span.text);
@@ -198,6 +207,33 @@ export function explain(
   );
   const sample = entries.find((e) => e.classic);
   const hint = match?.use || observation(span.text, context);
+  const glosses: NonNullable<Excerpt["provenance"]>["glosses"] = [];
+  for (const h of entries) {
+    if (h.lesson) {
+      glosses.push({
+        kind: "lesson",
+        term: h.word,
+        head: h.word,
+        reading: h.reading || "",
+        text: h.meaning,
+      });
+    }
+    const community = h.community ?? h;
+    if (community.wiki && wikiLink(community.wiki)) {
+      glosses.push({
+        kind: "wiki",
+        term: h.word,
+        head: community.wiki,
+        reading: community.reading || "",
+        text: community.meaning,
+      });
+    }
+  }
+  const examples = relatedExamples(span.text, hits);
+  for (const e of lookupResult?.examples ?? []) {
+    if (!examples.some((x) => x.file === e.file && x.line === e.line))
+      examples.push(e);
+  }
   return {
     sourceId: source.id,
     title: source.title,
@@ -207,52 +243,160 @@ export function explain(
     meaning: notes.length ? (exact ? "" : "句中词义\n") + notes.join("\n") : "",
     hint,
     classic: sample?.classic || "",
-    examples: relatedExamples(span.text, hits),
-    references: [...new Set(entries.flatMap((h) => (h.wiki ? [h.wiki] : [])))],
+    examples,
+    references: [
+      ...new Set(glosses.filter((g) => g.kind === "wiki").map((g) => g.head)),
+    ],
+    provenance: {
+      method:
+        match?.lesson && match?.use ? "lesson" : match?.use ? "lead" : "rule",
+      glosses,
+      dictionaries: (lookupResult?.entries ?? []).map((e) => e.source),
+      unavailable: lookupResult?.unavailable ?? [],
+    },
   };
 }
 
+const communityCredit =
+  "中文维基词典贡献者 · 摘选并转简 · CC BY-SA 4.0 https://creativecommons.org/licenses/by-sa/4.0/";
+export function aiCredit(e: Explanation) {
+  const ai = e.interpretation;
+  return ai
+    ? "本机 AI · " +
+        ai.model +
+        " · " +
+        ai.bytes +
+        " 字节 · " +
+        ai.engine +
+        " · " +
+        ai.createdAt +
+        " · " +
+        ai.prompt +
+        " " +
+        modelSource
+    : "";
+}
+export function methodName(e: Explanation) {
+  return !e.provenance
+    ? "旧版记录，生成方式未注明"
+    : e.provenance.method === "lesson"
+      ? "墨文 AI 预写"
+      : "墨文 · 本地规则";
+}
+export function noteLabel(e: Pick<Excerpt, "note" | "noteBy">) {
+  return e.note && !e.noteBy ? "旧版批注（作者未记录）" : "我的批注";
+}
+export function citeGlosses(e: Explanation, kind: "wiki" | "lesson") {
+  return (e.provenance?.glosses ?? [])
+    .filter((g) => g.kind === kind)
+    .map(
+      (g) =>
+        "「" +
+        g.term +
+        "」 " +
+        [g.reading, g.text].filter(Boolean).join("  ") +
+        "\n" +
+        (g.kind === "wiki" ? wikiLink(g.head) : lessonSource(g.term)),
+    )
+    .join("\n");
+}
+function sourceFields(e: Excerpt) {
+  const ref = passage(e.classic);
+  const oldLinks = e.references.map(wikiLink).filter(Boolean);
+  const wiki = citeGlosses(e, "wiki");
+  const lesson = citeGlosses(e, "lesson");
+  const ai = e.interpretation;
+  const supplement = e.provenance;
+  const refs = supplement?.dictionaries ?? [];
+  const sources = [
+    wiki || oldLinks.length ? communityCredit + "\n" + oldLinks.join("\n") : "",
+    ...new Set(
+      (supplement?.glosses ?? [])
+        .filter((g) => g.kind === "lesson")
+        .map((g) => "墨文 AI 预写 · " + lessonSource(g.term)),
+    ),
+    ref ? "AI 预写故事 · " + lessonSource(e.classic, true) : "",
+    supplement && supplement.method !== "lesson"
+      ? "本地规则 · " + ruleSource(supplement.method)
+      : "",
+    !supplement ? "旧版摘录，未逐条标记来源" : "",
+  ]
+    .filter(Boolean)
+    .join("\n");
+  return {
+    摘录: e.text,
+    参考书: e.title,
+    书中位置: e.location,
+    原句与上下文: e.context,
+    "社区简释（摘选并转简）": wiki,
+    "AI 预写词义": lesson,
+    典籍用例: e.examples
+      .map(
+        (x) =>
+          x.title + " · L" + x.line + "\n" + x.quote + "\n" + exampleLink(x),
+      )
+      .join("\n"),
+    "典故线索（AI 预写）": ref
+      ? [ref.title, ref.detail, ref.url].join("\n")
+      : "",
+    补充材料来源: sources,
+    "辞书原文定位（按版本查原表）": refs.map(dictionaryCitation).join("\n\n"),
+    未成功加载的辞书:
+      supplement?.unavailable.map((k) => books[k].title).join("、") ?? "",
+    写作观察来源: methodName(e),
+    写作观察: e.hint,
+    "AI 语境解读": ai?.analysis ?? "",
+    "AI 写作启发": ai?.writing ?? "",
+    "AI 模型、时间与方法": aiCredit(e),
+    "AI 练习示范": e.studyExample
+      ? "《" + e.title + "》随附练习册 · AI 预写\n" + e.studyExample
+      : "",
+    "旧版释义（来源未分层）": supplement ? "" : e.meaning,
+    批注标记: noteLabel(e),
+    批注: e.note,
+    摘录时间: e.createdAt,
+  };
+}
+// Export locators only for the official editions. A detached CSV must not
+// become a partial copy of an entry, missing fields or the terms of use.
 export function excerptRows(items: Excerpt[]) {
-  return [
-    [
-      "摘录",
-      "参考书",
-      "书中位置",
-      "原句与上下文",
-      "读音与释义",
-      "写作观察",
-      "典籍用例或相关故事",
-      "文献链接",
-      "释义来源",
-      "我的批注",
-      "摘录时间",
-    ],
-    ...items.map((e) => {
-      const ref = passage(e.classic);
-      const links = e.references.map(wikiLink).filter(Boolean);
-      return [
-        e.text,
-        e.title,
-        e.location,
-        e.context,
-        e.meaning,
-        e.hint,
-        [
-          ref ? ref.title + " " + ref.detail : "",
-          ...e.examples.map((x) => x.title + " " + x.quote),
-        ]
-          .filter(Boolean)
-          .join("\n"),
-        [ref?.url, ...e.examples.map(exampleLink)].filter(Boolean).join("\n"),
-        links.length
-          ? "中文维基词典贡献者，简释经选取和转简（CC BY-SA 4.0 https://creativecommons.org/licenses/by-sa/4.0/）\n" +
-            links.join("\n")
-          : e.meaning
-            ? "墨文研读笔记"
-            : "",
-        e.note,
-        e.createdAt,
-      ];
-    }),
+  const data = items.map(sourceFields);
+  if (!data.length) return [];
+  return [Object.keys(data[0]), ...data.map((e) => Object.values(e))];
+}
+export function transferText(e: Explanation, saved?: Excerpt) {
+  const other = sourceFields({
+    ...e,
+    id: "",
+    note: saved?.note ?? "",
+    noteBy: saved?.noteBy,
+    createdAt: saved?.createdAt ?? "",
+  });
+  // Transfer complete references before supplementary text. Never cut an
+  // attribution or a URL in the middle to fit the material card.
+  const parts = [e.text, "《" + e.title + "》 · " + e.location];
+  const candidates = [
+    ["辞书原文定位", other["辞书原文定位（按版本查原表）"]],
+    ["补充材料来源", other.补充材料来源],
+    [other.批注标记, other.批注],
+    ["AI 解读来源", other["AI 模型、时间与方法"]],
+    ["AI 语境解读", other["AI 语境解读"]],
+    ["AI 写作启发", other["AI 写作启发"]],
+    ["AI 练习示范", other["AI 练习示范"]],
+    [other.写作观察来源, other.写作观察],
+    ["AI 预写词义", other["AI 预写词义"]],
+    ["社区简释（摘选并转简）", other["社区简释（摘选并转简）"]],
+    ["典籍用例", other.典籍用例],
+    ["典故线索（AI 预写）", other["典故线索（AI 预写）"]],
+    ["旧版释义（来源未分层）", other["旧版释义（来源未分层）"]],
   ];
+  for (const [label, value] of candidates) {
+    if (!value) continue;
+    if (parts.join("\n").length + label.length + value.length > 5950) {
+      parts.push("其余内容请在原文研读中查看。");
+      break;
+    }
+    parts.push("【" + label + "】" + value);
+  }
+  return parts.join("\n");
 }

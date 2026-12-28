@@ -80,11 +80,43 @@ try {
   await reader
     .locator(".rd-tip", { hasText: "洋洋洒洒" })
     .dispatchEvent("click");
+  await reader.locator(".rd-dict-card").first().waitFor();
+  assert.equal(await reader.locator(".rd-dict-card").count(), 2);
+  assert.match(
+    await reader.locator(".rd-dict-card").first().innerText(),
+    /洋洋灑灑/,
+  );
   await reader
     .getByRole("button", { name: "划线并保存" })
     .dispatchEvent("click");
   await reader.getByText("已收入摘录本").waitFor();
   await reader.getByLabel("我的批注").fill("篇幅和事由的反差。");
+  await reader
+    .locator(".rd-tabs button", { hasText: "查辞书" })
+    .dispatchEvent("click");
+  await button("一毛不拔").dispatchEvent("click");
+  await reader.locator(".rd-dict-card", { hasText: "孟子" }).first().waitFor();
+  assert.equal(await reader.locator(".rd-dict-card").count(), 3);
+  assert.match(
+    await reader.locator("[data-layer=usage] .rd-doc").first().textContent(),
+    /辨識-異/,
+  );
+  await reader
+    .locator(".rd-tabs button", { hasText: "词句注解" })
+    .dispatchEvent("click");
+  if (process.env.MOWEN_TEST_MODEL) {
+    await reader
+      .getByLabel("选择本机 GGUF 模型")
+      .setInputFiles(process.env.MOWEN_TEST_MODEL);
+    await button("解读这句话").dispatchEvent("click", undefined, {
+      timeout: 80000,
+    });
+    await reader.locator(".rd-ai-preview").waitFor({ timeout: 130000 });
+    await button("保存这次解读").dispatchEvent("click");
+    await button("移除已存解读").waitFor();
+    await button("卸载模型").dispatchEvent("click");
+    console.log("Native local GGUF, preview and acceptance passed");
+  }
   await button("关闭阅读").dispatchEvent("click");
   await reader.waitFor({ state: "detached" });
   await page
@@ -106,6 +138,12 @@ try {
   assert.equal(data.library.wordStudy.saved[0].word, "天庭");
   assert.equal(data.library.wordStudy.excerpts[0].text, "洋洋洒洒");
   assert.equal(data.library.wordStudy.excerpts[0].note, "篇幅和事由的反差。");
+  const excerpt = data.library.wordStudy.excerpts[0];
+  assert.equal(excerpt.provenance.dictionaries[0].row, 155187);
+  assert.equal(excerpt.provenance.dictionaries[0].version, "2015_20260929");
+  assert.equal(excerpt.noteBy, "reader");
+  if (process.env.MOWEN_TEST_MODEL)
+    assert.equal(excerpt.interpretation.engine, "wllama-4.1.0");
   assert.deepEqual(data.novels, legacy.novels);
   console.log("Native storage, WASM, import and reload passed");
   await page

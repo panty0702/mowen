@@ -151,7 +151,7 @@
               </a>
               <a
                 class="btn secondary"
-                href="https://github.com/panty0702/mowen/releases/download/v0.3.0/Mowen-Setup-0.3.0-x64.exe"
+                href="https://github.com/panty0702/mowen/releases/download/v0.4.0/Mowen-Setup-0.4.0-x64.exe"
               >
                 <svg class="icon" aria-hidden="true">
                   <use href="#windows" /></svg
@@ -159,10 +159,10 @@
               </a>
             </div>
             <div class="version">
-              <span>Windows x64 · v0.3.0</span>
+              <span>Windows x64 · v0.4.0</span>
               <span><a href="#download">未签名测试版</a></span>
               <a
-                href="https://github.com/panty0702/mowen/releases/download/v0.3.0/Mowen-Portable-0.3.0-x64.zip"
+                href="https://github.com/panty0702/mowen/releases/download/v0.4.0/Mowen-Portable-0.4.0-x64.zip"
                 >免安装版
                 <svg class="icon" aria-hidden="true">
                   <use href="#down" /></svg
@@ -270,6 +270,11 @@
               <svg class="icon" aria-hidden="true">
                 <use href="#arrow-right" /></svg
             ></a>
+            <a class="text-link read-demo" href="./app/#dictionary"
+              >查「一毛不拔」的典故与辨析
+              <svg class="icon" aria-hidden="true">
+                <use href="#arrow-right" /></svg
+            ></a>
           </div>
           <article class="quote-card" aria-label="词语研读">
             <div aria-live="polite" aria-atomic="true">
@@ -306,7 +311,7 @@
       >
         <div class="details">
           <h2 id="download-title">下载桌面版</h2>
-          <p>墨文 v0.3.0 · Windows x64</p>
+          <p>墨文 v0.4.0 · Windows x64</p>
           <p class="notice">
             公开测试版尚未签名，Windows
             可能提示发行者未知。请先核对文件校验值。旧版用户升级前请备份作品。
@@ -314,13 +319,13 @@
           <div class="help-links">
             <a
               class="text-link"
-              href="https://github.com/panty0702/mowen/releases/tag/v0.3.0"
+              href="https://github.com/panty0702/mowen/releases/tag/v0.4.0"
               >版本说明
               <svg class="icon" aria-hidden="true"><use href="#arrow-up" /></svg
             ></a>
             <a
               class="text-link"
-              href="https://github.com/panty0702/mowen/releases/download/v0.3.0/SHA256SUMS.txt"
+              href="https://github.com/panty0702/mowen/releases/download/v0.4.0/SHA256SUMS.txt"
               >校验值
               <svg class="icon" aria-hidden="true"><use href="#down" /></svg
             ></a>
@@ -335,26 +340,26 @@
         <div class="files">
           <a
             class="file"
-            href="https://github.com/panty0702/mowen/releases/download/v0.3.0/Mowen-Setup-0.3.0-x64.exe"
+            href="https://github.com/panty0702/mowen/releases/download/v0.4.0/Mowen-Setup-0.4.0-x64.exe"
           >
             <svg class="icon" aria-hidden="true"><use href="#windows" /></svg>
             <span
               ><strong>Windows 安装版</strong
               ><small>运行向导安装，创建桌面快捷方式</small></span
             >
-            <span class="size">EXE · 133.1 MiB</span>
+            <span class="size">EXE · 166.9 MiB</span>
             <svg class="icon" aria-hidden="true"><use href="#down" /></svg>
           </a>
           <a
             class="file"
-            href="https://github.com/panty0702/mowen/releases/download/v0.3.0/Mowen-Portable-0.3.0-x64.zip"
+            href="https://github.com/panty0702/mowen/releases/download/v0.4.0/Mowen-Portable-0.4.0-x64.zip"
           >
             <svg class="icon" aria-hidden="true"><use href="#archive" /></svg>
             <span
               ><strong>Windows 免安装版</strong
               ><small>完整解压后运行 Mowen.exe</small></span
             >
-            <span class="size">ZIP · 183.2 MiB</span>
+            <span class="size">ZIP · 218.1 MiB</span>
             <svg class="icon" aria-hidden="true"><use href="#down" /></svg>
           </a>
         </div>
@@ -365,8 +370,8 @@
           <details>
             <summary>墨文需要注册或付费吗？</summary>
             <p>
-              墨文以 MIT 协议开源，<a href="./app/">网页版</a
-              >和桌面版均可免费使用，无需账号。网页版直接在浏览器里写作和研习词云。桌面版另可自行配置
+              墨文程序以 MIT 协议开源，<a href="./app/">网页版</a
+              >和桌面版均可免费使用，无需账号。两端都能离线查辞书、读原句、写批注。桌面版另可自行配置
               AI 模型，所选服务商可能收取费用。
             </p>
           </details>
@@ -374,8 +379,7 @@
             <summary>我的书稿存在哪里？会发给 AI 吗？</summary>
             <p>
               网页版把书稿、参考书与研习记录保存在当前浏览器的
-              IndexedDB，不上传作品或调用
-              AI。请使用同一设备、浏览器和用户配置再次打开。清理网站数据、关闭无痕窗口或浏览器回收空间都可能丢失作品，建议定期点击「备份」导出
+              IndexedDB。网页版不会向模型服务发送作品。可选的阅读解读使用你选择的本机模型。请使用同一设备、浏览器和用户配置再次打开。清理网站数据、关闭无痕窗口或浏览器回收空间都可能丢失作品，建议定期点击「备份」导出
               JSON。
             </p>
             <p>
@@ -404,6 +408,15 @@
                 href="./app/#read"
                 >打开示例试读</a
               >。
+            </p>
+          </details>
+          <details>
+            <summary>词义和典故来自哪里？怎么识别 AI 解读？</summary>
+            <p>
+              进入<a href="./app/#dictionary">查辞书</a>，试查「一毛不拔」。辞书原文来自教育部《重編國語辭典修訂本》《國語辭典簡編本》《國語小字典》和《成語典》，保留繁体原文，可查版本和原表行号。<a href="https://github.com/panty0702/mowen/blob/main/vendor/moe/NOTICE.md">署名与授权</a>。
+            </p>
+            <p>
+              社区简释、典籍用例、本地规则、AI 预写笔记和个人批注分别标明。划线保存后，可选用本机 GGUF 模型分析语境、比较换词效果。模型需要另行下载，解读可能出错。查词和阅读不需要模型。
             </p>
           </details>
           <details>

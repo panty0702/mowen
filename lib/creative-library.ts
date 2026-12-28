@@ -81,6 +81,25 @@ export const EvaluationRecordSchema = z.object({
 });
 // A snapshot keeps the quote useful when the source is edited or removed.
 // Store reference keys only. External URLs are constructed from trusted origins.
+export const dictionaryIds = ["revised", "concised", "idioms", "mini"] as const;
+const SourceRow = z.object({
+  book: z.enum(dictionaryIds),
+  version: z.string().regex(/^\d{4}_\d{8}$/),
+  row: z.number().int().min(2).max(1000000),
+  head: z.string().min(1).max(200),
+  term: z.string().min(1).max(1000),
+});
+export type DictionarySource = z.infer<typeof SourceRow>;
+const ReadingAI = z.object({
+  model: z.string().min(1).max(180),
+  engine: z.literal("wllama-4.1.0"),
+  prompt: z.literal("reading-1"),
+  createdAt: z.string().max(48),
+  analysis: z.string().min(1).max(1200),
+  writing: z.string().min(1).max(1200),
+  bytes: z.number().int().positive(),
+});
+export type ReadingInterpretation = z.infer<typeof ReadingAI>;
 const ExcerptSchema = z.object({
   id: z.string(),
   sourceId: z.string(),
@@ -101,9 +120,33 @@ const ExcerptSchema = z.object({
         quote: z.string(),
       }),
     )
-    .max(3)
+    .max(8)
     .default([]),
   references: z.array(z.string().max(64)).max(8),
+  // Missing provenance means the record predates source tracking. Never
+  // promote old free text, an imported source name or a model output to a
+  // dictionary entry. Only our verified local edition supplies that text.
+  provenance: z
+    .object({
+      method: z.enum(["rule", "lead", "lesson"]),
+      glosses: z
+        .array(
+          z.object({
+            term: z.string().min(1).max(100),
+            kind: z.enum(["wiki", "lesson"]),
+            head: z.string().max(100),
+            reading: z.string().max(160),
+            text: z.string().max(1000),
+          }),
+        )
+        .max(8),
+      dictionaries: z.array(SourceRow).max(256),
+      unavailable: z.array(z.enum(dictionaryIds)).max(4),
+    })
+    .optional(),
+  interpretation: ReadingAI.optional(),
+  studyExample: z.string().max(3000).optional(),
+  noteBy: z.literal("reader").optional(),
   note: z.string().default(""),
   createdAt: z.string(),
 });

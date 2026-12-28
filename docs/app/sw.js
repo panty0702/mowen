@@ -1,9 +1,9 @@
 // The build step replaces these two placeholders. Restrict this worker to
 // known app files. Never cache the site, user exports or arbitrary requests.
 const prefix = "mowen-pages-app-v1-";
-const version = prefix + "3eb0412b37a6bd29";
+const version = prefix + "b854f5fdf55e2061";
 const base = self.registration.scope;
-const assets = JSON.parse("[\"THIRD-PARTY-NOTICES.txt\",\"assets/index-D2jxe76p.js\",\"assets/index-DNVhqAy_.css\",\"assets/jieba_rs_wasm_bg-qi1WFSCj.wasm\",\"assets/qingshi-ferry-CkxPqr4S.webp\",\"assets/reading-passages-jfp8MJtE.bin\",\"assets/reading-worker-BMqA50kN.js\",\"assets/reading-zh-Cn-GpT38.bin\",\"assets/study-worker-KtHJaBeO.js\",\"covers/historical-romance.webp\",\"covers/modern-romance.webp\",\"covers/mystery.webp\",\"covers/pastoral.webp\",\"covers/post-apocalypse.webp\",\"covers/scifi.webp\",\"covers/xianxia.webp\",\"covers/xuanhuan.webp\",\"favicon.svg\",\"index.html\"]").map(
+const assets = JSON.parse("[\"THIRD-PARTY-NOTICES.txt\",\"assets/concised-CZ7_OteE.bin\",\"assets/conciseddict_10312-DJWNlxlc.pdf\",\"assets/idioms-Cx07hJBe.bin\",\"assets/idiomsdict_10409-CJxIbJoK.pdf\",\"assets/index-Cnya_RtP.js\",\"assets/index-DW8meqGf.css\",\"assets/jieba_rs_wasm_bg-qi1WFSCj.wasm\",\"assets/mini-DCvhwh_d.bin\",\"assets/minidict_10312-Cd1SN4tw.pdf\",\"assets/qingshi-ferry-CkxPqr4S.webp\",\"assets/reading-inference-v229XfU7.js\",\"assets/reading-passages-jfp8MJtE.bin\",\"assets/reading-worker-4D9gpMsd.js\",\"assets/reading-zh-Cn-GpT38.bin\",\"assets/revised-D7uG2YbB.bin\",\"assets/reviseddict_10312-eloKpBWI.pdf\",\"assets/study-worker-KtHJaBeO.js\",\"assets/wllama-PiaDxA9P.wasm\",\"covers/historical-romance.webp\",\"covers/modern-romance.webp\",\"covers/mystery.webp\",\"covers/pastoral.webp\",\"covers/post-apocalypse.webp\",\"covers/scifi.webp\",\"covers/xianxia.webp\",\"covers/xuanhuan.webp\",\"favicon.svg\",\"index.html\"]").map(
   (item) => new URL(item, base).href,
 );
 const index = new URL("index.html", base).href;

@@ -2,12 +2,12 @@
 
 ## 安装与升级
 
-在 [v0.3.0 发布页](https://github.com/panty0702/mowen/releases/tag/v0.3.0) 选择一个 Windows x64 文件。两种版本均已包含运行环境，无需安装 Node.js 或启动本地网页服务。
+在 [v0.4.0 发布页](https://github.com/panty0702/mowen/releases/tag/v0.4.0) 选择一个 Windows x64 文件。两种版本均已包含运行环境，无需安装 Node.js 或启动本地网页服务。
 
 | 文件 | 使用方法 |
 | --- | --- |
-| [Mowen-Setup-0.3.0-x64.exe](https://github.com/panty0702/mowen/releases/download/v0.3.0/Mowen-Setup-0.3.0-x64.exe) | 运行安装程序，按向导安装，之后从开始菜单或快捷方式启动。 |
-| [Mowen-Portable-0.3.0-x64.zip](https://github.com/panty0702/mowen/releases/download/v0.3.0/Mowen-Portable-0.3.0-x64.zip) | 解压到一个新文件夹，双击其中的 `Mowen.exe`。要移动程序请移动整个文件夹。 |
+| [Mowen-Setup-0.4.0-x64.exe](https://github.com/panty0702/mowen/releases/download/v0.4.0/Mowen-Setup-0.4.0-x64.exe) | 运行安装程序，按向导安装，之后从开始菜单或快捷方式启动。 |
+| [Mowen-Portable-0.4.0-x64.zip](https://github.com/panty0702/mowen/releases/download/v0.4.0/Mowen-Portable-0.4.0-x64.zip) | 解压到一个新文件夹，双击其中的 `Mowen.exe`。要移动程序请移动整个文件夹。 |
 
 两个版本共用当前 Windows 用户的作品目录。**免安装版只免去安装步骤，书稿不会随压缩包移动。** 换电脑时请使用 JSON 备份。当前版本需要手动更新。
 
@@ -15,14 +15,14 @@
 
 ## 校验下载文件
 
-v0.3.0 尚未进行代码签名，Windows 可能提示发行者未知。请确认下载来源，在下载目录打开 PowerShell，按实际下载的文件选择对应命令。
+v0.4.0 尚未进行代码签名，Windows 可能提示发行者未知。请确认下载来源，在下载目录打开 PowerShell，按实际下载的文件选择对应命令。
 
 ```powershell
-Get-FileHash .\Mowen-Setup-0.3.0-x64.exe -Algorithm SHA256
-Get-FileHash .\Mowen-Portable-0.3.0-x64.zip -Algorithm SHA256
+Get-FileHash .\Mowen-Setup-0.4.0-x64.exe -Algorithm SHA256
+Get-FileHash .\Mowen-Portable-0.4.0-x64.zip -Algorithm SHA256
 ```
 
-将输出与发布页的 [SHA256SUMS.txt](https://github.com/panty0702/mowen/releases/download/v0.3.0/SHA256SUMS.txt) 逐位比较，大小写不影响结果。校验值不同请勿运行。哈希值用于核对文件完整性，无法替代发行者签名。
+将输出与发布页的 [SHA256SUMS.txt](https://github.com/panty0702/mowen/releases/download/v0.4.0/SHA256SUMS.txt) 逐位比较，大小写不影响结果。校验值不同请勿运行。哈希值用于核对文件完整性，无法替代发行者签名。
 
 ## 从浏览器版迁移
 
@@ -32,7 +32,9 @@ Get-FileHash .\Mowen-Portable-0.3.0-x64.zip -Algorithm SHA256
 2. 启动桌面版，打开「我的作品 → 导入备份」。导入会创建作品副本，保留原有作品。
 3. 检查章节、人物、封面、研习收藏和摘录本。按需重新配置模型密钥。浏览器版和桌面版的存储相互独立。
 
-v0.3.0 新增[原文研读与摘录](./词云使用指南.md#在原文里找只出现一次的好词句)。可在「词云研习室」或「拆书与风格库」进入「阅读原文」。查词、典籍比对和划线在本机完成，点击文献链接才会打开外部网页。旧版不识别划线和阅读进度，请先导出完整备份，避免跨版本来回保存。
+v0.4.0 可在「词云研习室」或「拆书与风格库」进入「阅读原文」，在「查辞书」中输入词语或直接划选正文。四部辞书、使用说明和典籍索引随安装包提供。原表版本与行号、社区简释、AI 预写、规则提示和个人批注分别记录，详见[分层注解指南](./词云使用指南.md#看懂注解里的证据)。查词和划线在本机完成，打开站外查词链接时才会向对应网站传递词目。
+
+切换至浏览器时，请使用两个版本的 v0.4.0 或更新版，通过完整 JSON 迁移。旧摘录的文字、上下文和批注继续保留，来源不详的文字会显示旧版标识。旧版保存时可能丢失新增的分层记录。
 
 ## 保存与恢复
 
@@ -46,6 +48,8 @@ v0.3.0 新增[原文研读与摘录](./词云使用指南.md#在原文里找只�
 ## 在线功能
 
 普通写作、本地预置封面、词云分析与本地备份不需要联网。使用在线写作、审稿、拆书或封面生成时，应用会把所需资料发送给你配置的模型服务。模型调用可能收费。
+
+阅读面板的「AI 解读」在本机运行，与在线写作服务分开。划线保存后，单独选择一个支持中文的 GGUF 对话模型，点「解读这句话」。模型文件不在安装包和备份里，关闭阅读时释放。结果可能误读语义，需预览后主动保存。
 
 连接配置通过 Electron safeStorage 使用系统加密并保存在 `connections.enc`，不会进入作品 JSON。无法使用加密服务时不会降级为明文保存。请勿共享此文件，更换系统账户后可能需要重新输入密钥。
 

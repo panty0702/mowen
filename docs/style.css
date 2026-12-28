@@ -467,6 +467,12 @@ figcaption {
 }
 .read-demo {
   margin-top: 18px;
+  width: fit-content;
+  max-width: 100%;
+}
+.read-demo + .read-demo {
+  display: flex;
+  margin-top: 10px;
 }
 .cloud {
   display: flex;

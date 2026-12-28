@@ -190,7 +190,12 @@ export default function Home() {
   }>({ status: "正在读取" });
   const saved = ready && lastSave.data !== data ? "正在保存" : lastSave.status;
   const [trial] = useState(
-    () => online && typeof window !== "undefined" && location.hash === "#read",
+    () =>
+      online &&
+      typeof window !== "undefined" &&
+      ["#read", "#dictionary"].includes(location.hash)
+        ? location.hash
+        : "",
   );
   const [view, setView] = useState<View>(
     online && !trial ? "editor" : "vocabulary",
@@ -203,7 +208,9 @@ export default function Home() {
   const initialShelf = useRef<Workspace | null>(null);
   const [cloudSidebar, setCloudSidebar] = useState<HTMLDivElement | null>(null);
   const [reader, setReader] = useState<ReaderTarget | undefined>(
-    trial ? { id: "demo-1", trial: true } : undefined,
+    trial
+      ? { id: "demo-1", trial: true, dictionary: trial === "#dictionary" }
+      : undefined,
   );
   const [openedNovel, setOpenedNovel] = useState<string | null>(null);
   const [assistant, setAssistant] = useState(
@@ -1310,7 +1317,7 @@ export default function Home() {
                     online &&
                     reader?.trial &&
                     !target?.trial &&
-                    location.hash === "#read"
+                    ["#read", "#dictionary"].includes(location.hash)
                   ) {
                     history.replaceState(
                       history.state,

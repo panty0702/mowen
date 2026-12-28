@@ -1,0 +1,50 @@
+{
+  "revised": {
+    "title": "重編國語辭典修訂本",
+    "version": "2015_20260929",
+    "page": "https://language.moe.gov.tw/001/Upload/Files/site_content/M0001/respub/dict_reviseddict_download.html",
+    "license": "reviseddict_10312.pdf",
+    "archive": "dict_revised_2015_20260929.zip",
+    "archiveSha256": "65a24fff76d0fbfa078541f39761bb9f302bdf7ad6bb48be4ce1052d1b49f609",
+    "sheet": "1150929辭典匯出",
+    "rows": 163909,
+    "columns": 18,
+    "sha256": "c3b1306860def80e2a47bfbb9ac8e9775635fde41f8450f7af1a75dfb28edfba"
+  },
+  "concised": {
+    "title": "國語辭典簡編本",
+    "version": "2014_20260929",
+    "page": "https://language.moe.gov.tw/001/Upload/Files/site_content/M0001/respub/dict_concised_download.html",
+    "license": "conciseddict_10312.pdf",
+    "archive": "dict_concised_2014_20260929.zip",
+    "archiveSha256": "5bab99dac44ad7a6ccdcf481e770e8aca05ede7445c4cc25b8199e0e5df64cf2",
+    "sheet": "辭典匯出_1150929",
+    "rows": 45178,
+    "columns": 15,
+    "sha256": "3bc6915eed6debfb7511844c2fd14ecef0d08e0fdcf10d6c0700c0431e030b63"
+  },
+  "idioms": {
+    "title": "成語典",
+    "version": "2020_20260929",
+    "page": "https://language.moe.gov.tw/001/Upload/Files/site_content/M0001/respub/dict_idiomsdict_download.html",
+    "license": "idiomsdict_10409.pdf",
+    "archive": "dict_idioms_2020_20260929.zip",
+    "archiveSha256": "33dc230ceb126cccfe3dc6e17e3b38b99618b8d6c6ff85ee911493065dc2850e",
+    "sheet": "成語資料",
+    "rows": 5489,
+    "columns": 22,
+    "sha256": "aa9125966f70d1b08911689adb10ab1241fa4add7fbd9d9763acbe93f90fa45e"
+  },
+  "mini": {
+    "title": "國語小字典",
+    "version": "2019_20260929",
+    "page": "https://language.moe.gov.tw/001/Upload/Files/site_content/M0001/respub/dict_mini_download.html",
+    "license": "minidict_10312.pdf",
+    "archive": "dict_mini_2019_20260929.zip",
+    "archiveSha256": "f83404ae6ab76c094890352eaee6703c9dad566ab529cdc6f16a72841df35232",
+    "sheet": "工作表1",
+    "rows": 4719,
+    "columns": 6,
+    "sha256": "f57cd90742701bedc909af129e16e0d330490042e220303ee836e0e307875dcd"
+  }
+}

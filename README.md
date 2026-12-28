@@ -2,11 +2,13 @@
 
 **给中文长篇小说作者的本地创作工作台。** 在同一本书里梳理大纲、追踪伏笔、写章节，也能把读到的好词放回原句，写成自己的练习。
 
-[在线使用](https://panty0702.github.io/mowen/app/) · [项目主页](https://panty0702.github.io/mowen/) · [下载 Windows 安装版](https://github.com/panty0702/mowen/releases/download/v0.3.0/Mowen-Setup-0.3.0-x64.exe) · [下载免安装版](https://github.com/panty0702/mowen/releases/download/v0.3.0/Mowen-Portable-0.3.0-x64.zip) · [版本与校验值](https://github.com/panty0702/mowen/releases/tag/v0.3.0) · [反馈问题](https://github.com/panty0702/mowen/issues)
+[在线使用](https://panty0702.github.io/mowen/app/) · [项目主页](https://panty0702.github.io/mowen/) · [下载 Windows 安装版](https://github.com/panty0702/mowen/releases/download/v0.4.0/Mowen-Setup-0.4.0-x64.exe) · [下载免安装版](https://github.com/panty0702/mowen/releases/download/v0.4.0/Mowen-Portable-0.4.0-x64.zip) · [版本与校验值](https://github.com/panty0702/mowen/releases/tag/v0.4.0) · [反馈问题](https://github.com/panty0702/mowen/issues)
 
-**网页版 · Windows x64 v0.3.0 公开测试版 · MIT**
+**网页版 · Windows x64 v0.4.0 公开测试版 · MIT**
 
 无需注册。网页版打开就是空白第一章，写作、设定、素材与词云都在浏览器本地处理。桌面版可另行配置写作、审稿与封面模型。
+
+**试用新功能**　[查「一毛不拔」](https://panty0702.github.io/mowen/app/#dictionary)，展开「典故出处」读《孟子》的引文，再点「近义辨析」比较它与「愛財如命」的用法。也可以[试读天庭职场短篇](https://panty0702.github.io/mowen/app/#read)，选中「洋洋洒洒」对照原句做笔记。
 
 ## 在浏览器里开始写
 
@@ -29,18 +31,24 @@
 
 ## 已经能做什么
 
-| 模块 | v0.3.0 已实现 |
+| 模块 | v0.4.0 已实现 |
 | --- | --- |
 | 书架与进度 | 管理多本小说，设定题材、平台、目标字数，查看当日净增和进度。可上传封面或使用 [8 款内置插画](./COVER-PRESETS.md)。 |
 | 大纲与设定 | 全书大纲、分卷、章纲和单章写作卡。人物档案、关系图、世界观、规则、时间线和关联章节的伏笔。 |
 | 章节与版本 | 写作、选区修改、章节与大纲版本预览和恢复。按书记录视角、人物声音、节奏和避免表达。 |
 | 词云研习室 | 本地中文分词，多篇合并，按词性、频次、覆盖篇数筛查。支持专有词和忽略词，查看例句、出处和同句搭配，导出 PNG 与 CSV。 |
 | [原文研读](https://panty0702.github.io/mowen/app/#read) | 在正文一键标出筛选词、收藏或细读候选。跨段选词摘句，自动查本地词典、比对典籍，记录书名、章节、段落和上下文。支持改批注、跳回原句、导出摘录 CSV。 |
+| [查辞书](https://panty0702.github.io/mowen/app/#dictionary) | 四部教育部辞书共 219,295 行，含重收、多音和异体。按简体或繁体查询，保留官方原词、原音和所有栏位。查看版本、工作表行号、来源和许可。 |
+| [分层注解](./词云使用指南.md#看懂注解里的证据) | 辞书原文、典故出处、历代用例、近义辨析、语境分析、写作启发和个人批注。社区简释、AI 预写和本地规则分别标记。两端可选用本机 GGUF 模型，先预览再保存。 |
 | 收藏与素材 | 给词语写笔记和练习，把练习存入指定小说的素材库，再手动插入当前章节。灵感笔记支持标签和文件导入。 |
 | 投稿与连载 | 选章、预览、复制或导出稿件，提供番茄、起点／阅文、七猫等入口。记录更新计划、编辑反馈和手填的连载数据。 |
 | 备份与迁移 | 正文 TXT、完整作品库 JSON、导入为副本。桌面版另有定期快照、上一版留存和损坏恢复。 |
 
-### 桌面版或本地开发版自行接入模型后
+### 离线阅读与本机模型
+
+阅读、查词和批注无需 API Key 或模型。网页第一次联网需缓存约 53 MB 的应用资源，Windows 包内已附辞书。要解读一处新句子，先划线并保存，在「AI 解读」中选取支持中文的 GGUF 对话模型。模型文件单独准备，不随程序或备份分发。墨文在本机用选文和原句推理，接受后再保存结果、模型标识、时间和提示词版本。小模型可能误解反讽、典故或多义词。
+
+### 桌面版或本地开发版自行接入在线模型后
 
 公开网页版不提供模型接口，不要求提供 API Key，也不把作品上传到模型服务。
 
@@ -58,7 +66,7 @@
 | --- | --- | --- |
 | 桌面发行 | 仅提供未签名的 Windows x64 版本，需要手动更新 | 代码签名、安装与升级回归测试、自动更新，评估 macOS / Linux 打包 |
 | 词汇研习 | 自动分词会误切人名和自造词，扫描件需先转文字 | 改善专名识别、扩充可编辑词典和跨作品对比 |
-| 阅读注解 | 离线简释只覆盖部分义项，文献比对可能漏掉异文和化用，不能判定最早出处 | 扩充可靠用例和近义词辨析，支持自建释义与来源 |
+| 阅读注解 | 地区音义可能有别，简繁字形对应有歧义。文献比对可能漏掉异文和化用，不能判定最早出处。低内存设备不适合运行大模型 | 增补已获授权的大陆辞书与古籍校本，支持自建释义、引用版本对读和异文检索 |
 | 长篇一致性 | 生成时只引用有限的前文摘要，不能保证设定一致 | 加强跨章检索、冲突提示和原文定位 |
 | 多端使用 | 本地单人使用，桌面与浏览器靠备份迁移 | 研究加密备份、跨设备同步与冲突处理 |
 | 投稿平台 | 目前由作者前往平台提交，手动维护数据 | 获得平台接口授权后，再接入发布和数据回读 |
@@ -68,7 +76,7 @@
 
 Windows 版默认使用 `%APPDATA%\Mowen\data`。点左下角「我的创作空间 → 数据与备份目录」可打开实际目录。官网工作台使用 IndexedDB 数据库 `mowen-online`，本地开发服务器使用 `mowen-local`。它们各自独立。**作品、参考书原文、收藏和 JSON 备份均为明文**，请定期导出到安全位置。升级前先备份，再退出旧版，旧版保存时可能丢掉新字段。
 
-本地词云分析无需 API Key。使用在线模型时，相关输入和上下文会发送给你配置的服务商，拆书可能分段发送整本书。请只使用有权处理的内容。桌面版使用系统加密存放连接配置，浏览器版密钥仅保留在当前页面会话，作品备份不包含模型密钥。
+本地词云、辞书检索与阅读解读不会向模型服务发送作品。点击站外查词链接时会打开对应网站并传递所查词目。桌面版或本地开发版使用在线模型时，相关输入和上下文会发送给你配置的服务商，拆书可能分段发送整本书。请只使用有权处理的内容。桌面版使用系统加密存放连接配置，本地开发版密钥仅保留在当前页面会话，作品备份不包含模型密钥。GitHub Pages 版不要求密钥。
 
 > 安装包和免安装版尚未进行代码签名，Windows 可能提示发行者未知。请从本仓库的 [Releases](https://github.com/panty0702/mowen/releases) 下载，按 [校验步骤](./DESKTOP-README.md#校验下载文件) 核对 SHA-256。免安装版请完整解压，保留所有文件后运行 `Mowen.exe`。
 
@@ -105,7 +113,7 @@ npm run test:site
 npm run test:online
 ```
 
-渲染测试需要已安装的 Chrome。构建 Windows 安装包和测试桌面版请看 [桌面开发说明](./DESKTOP-README.md#桌面开发与打包)。
+渲染测试需要已安装的 Chrome。构建 Windows 安装包和测试桌面版请看 [桌面开发说明](./DESKTOP-README.md#桌面开发与打包)。将环境变量 `MOWEN_TEST_MODEL` 设置为本机 GGUF 文件的绝对路径，可额外测试浏览器和桌面端真实推理、预览和保存。无需联网下载模型。
 
 - `app/`、`components/` 和 `lib/` 包含共享的 React 界面、写作逻辑、文档读取和词云计算。
 - `desktop/` 包含 Electron 主进程、受限桥接、本地存储和渲染入口。
@@ -117,6 +125,8 @@ npm run test:online
 欢迎提交 [Issue](https://github.com/panty0702/mowen/issues) 或 Pull Request。报告问题时请附上版本、系统、复现步骤和预期结果。可以用内置示例复现，请勿提交个人书稿、备份或密钥。
 
 墨文代码按 [MIT](./LICENSE) 开源。第三方组件、词典及运行时保留各自的许可，桌面包附带 `resources/THIRD-PARTY-NOTICES.txt`、Electron 与 Chromium 许可。用户导入或创作的作品不随软件开源。
+
+教育部《重編國語辭典修訂本》《國語辭典簡編本》《國語小字典》和《成語典》来自[教育部國語辭典公眾授權網](https://language.moe.gov.tw/001/Upload/Files/site_content/M0001/respub/index.html)，使用 [CC BY-ND 3.0 TW](https://creativecommons.org/licenses/by-nd/3.0/tw/legalcode.zh-hant)。原条目不得改写或转成简体。保留[完整署名、版本与使用说明](./vendor/moe/NOTICE.md)及四份原始 PDF。检索使用独立字形索引。复核离线数据可用 [打包脚本](./scripts/build-reading-moe.py) 和[逐格校验脚本](./scripts/verify-reading-moe.py)。
 
 独立的[离线词典数据](./vendor/reading-zh.md)包含中文维基词典贡献者的简释和拼音，选取并转换后按 [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/) 共享。典籍比对数据选自 [chinese-poetry](https://github.com/chinese-poetry/chinese-poetry) 的古典原文，见[来源清单](./lib/reading-sources.json)和 [MIT 许可](./vendor/chinese-poetry.LICENSE)。普通构建直接使用仓库内的数据文件。
 
