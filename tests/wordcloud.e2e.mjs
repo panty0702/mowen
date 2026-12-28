@@ -94,6 +94,13 @@ test(
     const table = page.getByRole("region", { name: "词频表" });
     const search = table.getByLabel("搜索词语");
     const dialog = page.getByRole("dialog");
+    // Radix keeps the portal and focus trap mounted during the exit animation.
+    // Wait for both to unmount before opening another dialog or changing views.
+    const waitForClose = () =>
+      page
+        .locator('[data-slot="dialog-overlay"],[data-slot="dialog-content"]')
+        .first()
+        .waitFor({ state: "detached" });
     const screenshot = (file) =>
       page.screenshot({
         path: path.join(output, file),
@@ -196,11 +203,13 @@ test(
           "云海传信司的信鸽落在窗台。云海传信司又派信鸽送信。窗台上的信鸽不肯走。",
         );
       await button("生成词云", dialog).click();
+      await waitForClose();
       await analysis(1, "信鸽");
       await button("分词与显示设置").click();
       await dialog.getByLabel(/专有词/).fill(phrase);
       await dialog.getByLabel(/忽略词/).fill("窗台");
       await button("应用设置", dialog).click();
+      await waitForClose();
       await analysis(1, phrase);
       await button(phrase, cloud).click();
       assert.deepEqual(await reader.locator(".wc-stats b").allTextContents(), [
@@ -212,12 +221,13 @@ test(
       await button("写练习", reader).click();
       await dialog.getByLabel("我的练习").fill(note);
       await button("保存到收藏", dialog).click();
+      await waitForClose();
       await reader.getByText(note).waitFor();
       await button("存入素材库", reader).click();
       assert.equal(await dialog.getByLabel("素材内容").inputValue(), note);
       const novel = await dialog.locator("option:checked").textContent();
       await button("确认存入", dialog).click();
-      await dialog.waitFor({ state: "hidden" });
+      await waitForClose();
       await page.locator(".save-state", { hasText: "已保存到本机" }).waitFor();
       await page.reload();
       await analysis(1, phrase);
@@ -228,7 +238,7 @@ test(
         saved.toString().includes(title) && saved.toString().includes(note),
       );
       await page.keyboard.press("Escape");
-      await dialog.waitFor({ state: "hidden" });
+      await waitForClose();
       t.diagnostic(
         "粘贴、专有词和忽略词、收藏、练习、本机持久化和导出收藏通过",
       );
