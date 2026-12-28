@@ -7,7 +7,7 @@
     <title>墨文 Mowen · 开源中文小说创作工作台</title>
     <meta
       name="description"
-      content="墨文是给中文小说作者的开源桌面软件。在本地写长篇、编排大纲、整理人物与伏笔，用词云和例句研习写作。免费下载 Windows x64 安装版或免安装版。"
+      content="墨文是开源的中文小说创作工作台。无需注册或安装，打开网页版就能写小说、整理大纲与人物、研习词云。书稿自动保存在浏览器本地，也可下载 Windows 桌面版。"
     />
     <link rel="canonical" href="https://panty0702.github.io/mowen/" />
     <meta property="og:title" content="墨文 · 中文小说创作工作台" />
@@ -139,31 +139,33 @@
               <span class="tagline">中文小说创作工作台</span>
             </h1>
             <p>
-              梳理大纲和人物，用词云积累好词好句。<br />书稿保存在自己的电脑上，离线也能写。
+              梳理大纲和人物，用词云积累好词好句。<br />无需登录，书稿自动保存在当前浏览器。
             </p>
             <div class="buttons">
+              <a class="btn primary online-link" href="./app/">
+                <svg class="icon" aria-hidden="true"><use href="#pen" /></svg>
+                在线使用
+                <svg class="icon" aria-hidden="true">
+                  <use href="#arrow-right" />
+                </svg>
+              </a>
               <a
-                class="btn primary"
+                class="btn secondary"
                 href="https://github.com/panty0702/mowen/releases/download/v0.2.0/Mowen-Setup-0.2.0-x64.exe"
               >
                 <svg class="icon" aria-hidden="true">
                   <use href="#windows" /></svg
                 >下载 Windows 版
               </a>
-              <a
-                class="btn secondary"
-                href="https://github.com/panty0702/mowen/releases/download/v0.2.0/Mowen-Portable-0.2.0-x64.zip"
-              >
-                <svg class="icon" aria-hidden="true"><use href="#down" /></svg
-                >免安装版
-              </a>
             </div>
             <div class="version">
-              <span>v0.2.0</span><span>Windows x64</span
-              ><a href="#download"
-                >未签名测试版
+              <span>Windows x64 · v0.2.0</span>
+              <span><a href="#download">未签名测试版</a></span>
+              <a
+                href="https://github.com/panty0702/mowen/releases/download/v0.2.0/Mowen-Portable-0.2.0-x64.zip"
+                >免安装版
                 <svg class="icon" aria-hidden="true">
-                  <use href="#arrow-right" /></svg
+                  <use href="#down" /></svg
               ></a>
             </div>
           </div>
@@ -358,40 +360,47 @@
           <details>
             <summary>墨文需要注册或付费吗？</summary>
             <p>
-              墨文以 MIT
-              协议开源，桌面版免费下载，无需账号。写作、素材管理、词云和备份都能离线使用。AI
-              功能需要自行配置模型，所选服务商可能收取费用。
+              墨文以 MIT 协议开源，<a href="./app/">网页版</a
+              >和桌面版均可免费使用，无需账号。网页版直接在浏览器里写作和研习词云。桌面版另可自行配置
+              AI 模型，所选服务商可能收取费用。
             </p>
           </details>
           <details>
             <summary>我的书稿存在哪里？会发给 AI 吗？</summary>
             <p>
-              Windows 默认保存在
+              网页版把书稿、参考书与研习记录保存在当前浏览器的
+              IndexedDB，不上传作品或调用
+              AI。请使用同一设备、浏览器和用户配置再次打开。清理网站数据、关闭无痕窗口或浏览器回收空间都可能丢失作品，建议定期点击「备份」导出
+              JSON。
+            </p>
+            <p>
+              Windows 桌面版默认保存在
               <code>%APPDATA%\Mowen\data</code>，也可从左下角「我的创作空间 →
               数据与备份目录」打开。作品和备份均为明文，请定期另存。免安装版与安装版共用此目录。
             </p>
             <p>
-              写作和词云分析在本地完成。主动调用在线写作、审稿、拆书或封面生成时，相关资料才会发送给配置的模型服务。拆书可能分段发送整本书，请确认有权使用这些内容。
+              桌面版主动使用在线写作、审稿、拆书或封面生成时，相关资料才会发送给配置的模型服务。拆书可能分段发送整本书，请确认有权使用这些内容。
             </p>
           </details>
           <details>
             <summary>如何导入作品做词云？</summary>
             <p>
-              在桌面版的「词云研习室」拖入 TXT、Markdown、DOCX、未加密的文字版
+              在网页版或桌面版的「词云研习室」拖入
+              TXT、Markdown、DOCX、未加密的文字版
               EPUB，也可以直接粘贴文本。每篇限 15 MB、300
               万字符。可同时选多篇，按词性和出现次数筛选，导出 PNG
               云图与附带例句的 CSV 词表。
             </p>
           </details>
           <details>
-            <summary>能在网页或其他系统上写作吗？</summary>
+            <summary>网页版和桌面版如何迁移作品？</summary>
             <p>
-              这里是项目介绍和下载页。当前提供 Windows x64 桌面包，也可按
-              <a href="https://github.com/panty0702/mowen#从源码运行"
-                >源码说明</a
-              >
-              在自己电脑上启动浏览器版。两者通过 JSON
-              备份迁移，尚未提供云同步、macOS 或 Linux 安装包。
+              在原设备的「我的作品」中导出完整 JSON 备份，然后在新设备打开<a
+                href="./app/"
+                >在线工作台</a
+              >或桌面版，通过「我的作品 →
+              导入备份」创建副本。请先核对导入结果，再清理旧设备。两端不会自动同步，TXT
+              只包含正文。
             </p>
           </details>
           <details>

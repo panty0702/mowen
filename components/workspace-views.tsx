@@ -2,6 +2,8 @@
 import { useRef, useState } from "react";
 import { library, mergeStudy } from "@/lib/creative-library";
 import { desktopBridge } from "@/lib/desktop";
+import { online } from "@/lib/edition";
+import { blankNovel, withoutEmptyStarter } from "@/lib/online-store";
 import { BookCoverEditor } from "./book-cover-editor";
 import type { BookCover, ImageConnection } from "@/lib/book-cover";
 import {
@@ -75,29 +77,17 @@ type Props = {
   imageConnection: ImageConnection;
   setImageConnection: (connection: ImageConnection) => void;
 };
-export function Books({
-  data,
-  setData,
-  openNovel,
-  onRecovered,
-  imageConnection,
-  setImageConnection,
-}: Props) {
-  const [creating, setCreating] = useState(false);
-  const [title, setTitle] = useState("");
-  const [genre, setGenre] = useState("东方玄幻");
-  const [platform, setPlatform] = useState("未设定");
-  const [channel, setChannel] = useState("未设定");
-  const [synopsis, setSynopsis] = useState("");
-  const [outline, setOutline] = useState("");
-  const [newCover, setNewCover] = useState<BookCover | null>(null);
-  const [coverBusy, setCoverBusy] = useState(false);
-  const [editingCover, setEditingCover] = useState<string | null>(null);
-  const [coverDraft, setCoverDraft] = useState<BookCover | null | undefined>(
-    undefined,
+export function backupWorkspace(data: Workspace) {
+  saveDownload(
+    JSON.stringify(data),
+    "墨文备份-" + new Date().toISOString().slice(0, 10) + ".json",
   );
-  const coverNovel = data.novels.find((n) => n.id === editingCover);
-  const [deleting, setDeleting] = useState<string | null>(null);
+}
+
+export function ImportBackup({
+  setData,
+  onRecovered,
+}: Pick<Props, "setData" | "onRecovered">) {
   const file = useRef<HTMLInputElement>(null);
   async function restore(f?: File) {
     if (!f) return;
@@ -119,6 +109,20 @@ export function Books({
             styleIds.get(copy.project.activeStyleId) || "";
         return copy;
       });
+      const activeIndex = online
+        ? Math.max(
+            0,
+            imported.novels.findIndex((n) => n.id === imported.activeNovel),
+          )
+        : 0;
+      const chapterIndex = online
+        ? Math.max(
+            0,
+            imported.novels[activeIndex].chapters.findIndex(
+              (c) => c.id === imported.activeChapter,
+            ),
+          )
+        : 0;
       setData((d) => ({
         ...d,
         library: {
@@ -144,7 +148,10 @@ export function Books({
             ...incoming.ideas.map((i) => ({ ...i, id: crypto.randomUUID() })),
           ],
         },
-        novels: [...d.novels, ...novels],
+        novels: [
+          ...(online ? withoutEmptyStarter(d.novels) : d.novels),
+          ...novels,
+        ],
         assets: [
           ...d.assets,
           ...imported.assets.map((a) => ({ ...a, id: crypto.randomUUID() })),
@@ -153,8 +160,8 @@ export function Books({
           ...d.workflows,
           ...imported.workflows.map((w) => ({ ...w, id: crypto.randomUUID() })),
         ],
-        activeNovel: novels[0].id,
-        activeChapter: novels[0].chapters[0].id,
+        activeNovel: novels[activeIndex].id,
+        activeChapter: novels[activeIndex].chapters[chapterIndex].id,
       }));
       onRecovered();
       toast.success(`已导入 ${novels.length} 部作品`);
@@ -164,6 +171,51 @@ export function Books({
       if (file.current) file.current.value = "";
     }
   }
+
+  return (
+    <>
+      <button
+        className="button secondary"
+        onClick={() => file.current?.click()}
+      >
+        <Upload size={15} />
+        导入备份
+      </button>
+      <input
+        ref={file}
+        hidden
+        type="file"
+        accept=".json"
+        aria-label="导入备份文件"
+        onChange={(e) => restore(e.target.files?.[0])}
+      />
+    </>
+  );
+}
+
+export function Books({
+  data,
+  setData,
+  openNovel,
+  onRecovered,
+  imageConnection,
+  setImageConnection,
+}: Props) {
+  const [creating, setCreating] = useState(false);
+  const [title, setTitle] = useState("");
+  const [genre, setGenre] = useState("东方玄幻");
+  const [platform, setPlatform] = useState("未设定");
+  const [channel, setChannel] = useState("未设定");
+  const [synopsis, setSynopsis] = useState("");
+  const [outline, setOutline] = useState("");
+  const [newCover, setNewCover] = useState<BookCover | null>(null);
+  const [coverBusy, setCoverBusy] = useState(false);
+  const [editingCover, setEditingCover] = useState<string | null>(null);
+  const [coverDraft, setCoverDraft] = useState<BookCover | null | undefined>(
+    undefined,
+  );
+  const coverNovel = data.novels.find((n) => n.id === editingCover);
+  const [deleting, setDeleting] = useState<string | null>(null);
   return (
     <section className="collection-page">
       <div className="page-heading">
@@ -192,31 +244,12 @@ export function Books({
         <div>
           <button
             className="button secondary"
-            onClick={() =>
-              saveDownload(
-                JSON.stringify(data, null, 2),
-                "墨文备份-" + new Date().toISOString().slice(0, 10) + ".json",
-              )
-            }
+            onClick={() => backupWorkspace(data)}
           >
             <Download size={15} />
             备份
           </button>
-          <button
-            className="button secondary"
-            onClick={() => file.current?.click()}
-          >
-            <Upload size={15} />
-            导入备份
-          </button>
-          <input
-            ref={file}
-            hidden
-            type="file"
-            accept=".json"
-            aria-label="导入备份文件"
-            onChange={(e) => restore(e.target.files?.[0])}
-          />
+          <ImportBackup setData={setData} onRecovered={onRecovered} />
         </div>
       </div>
       <div className="book-grid">
@@ -254,7 +287,7 @@ export function Books({
                 </button>
                 <button
                   aria-label={"删除作品 " + n.title}
-                  disabled={data.novels.length === 1}
+                  disabled={!online && data.novels.length === 1}
                   onClick={() => setDeleting(n.id)}
                   className="icon-button"
                 >
@@ -296,10 +329,17 @@ export function Books({
               n.synopsis = synopsis;
               n.outline = outline;
               n.cover = newCover;
-              n.project = ProjectSchema.parse({ platform, channel });
+              n.project = ProjectSchema.parse({
+                platform,
+                channel,
+                mode: online ? "作者主导" : undefined,
+              });
               setData((d) => ({
                 ...d,
-                novels: [...d.novels, n],
+                novels: [
+                  ...(online ? withoutEmptyStarter(d.novels) : d.novels),
+                  n,
+                ],
                 activeNovel: n.id,
                 activeChapter: n.chapters[0].id,
               }));
@@ -377,6 +417,11 @@ export function Books({
                 onChange={(e) => setOutline(e.target.value)}
               />
             </details>
+            {online && (
+              <p className="web-hint">
+                仅保存在此浏览器。清理网站数据或更换设备前，请先导出完整备份。
+              </p>
+            )}
             <BookCoverEditor
               title={title}
               genre={genre}
@@ -462,6 +507,9 @@ export function Books({
             <AlertDialogTitle>删除这部作品？</AlertDialogTitle>
             <AlertDialogDescription>
               正文、人物和设定将一起删除。建议先导出备份。
+              {online &&
+                data.novels.length === 1 &&
+                "删除后将打开一部空白作品。"}
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
@@ -470,6 +518,7 @@ export function Books({
               onClick={() => {
                 setData((d) => {
                   const novels = d.novels.filter((n) => n.id !== deleting);
+                  if (online && !novels.length) novels.push(blankNovel());
                   if (!novels.length) return d;
                   const active =
                     novels.find((n) => n.id === d.activeNovel) || novels[0];
@@ -478,9 +527,12 @@ export function Books({
                     novels,
                     activeNovel: active.id,
                     activeChapter:
-                      active.id === d.activeNovel
+                      active.id === d.activeNovel &&
+                      active.chapters.some((c) => c.id === d.activeChapter)
                         ? d.activeChapter
-                        : active.chapters[0].id,
+                        : (active.chapters.find(
+                            (c) => online && c.id === active.lastChapterId,
+                          )?.id ?? active.chapters[0].id),
                   };
                 });
                 setDeleting(null);

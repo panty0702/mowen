@@ -1,4 +1,5 @@
 "use client";
+import { online } from "@/lib/edition";
 import { useEffect, useRef, useState } from "react";
 import { Sparkles, Loader2, Square, Copy, Check } from "lucide-react";
 import { toast } from "sonner";
@@ -186,7 +187,7 @@ export function useTask(
     selection = "",
     options: TaskOptions = {},
   ) {
-    if (ctrl.current && !ctrl.current.signal.aborted) return;
+    if (online || (ctrl.current && !ctrl.current.signal.aborted)) return;
     if (!conn.model) {
       props.openSettings();
       return;

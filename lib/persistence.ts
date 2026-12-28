@@ -1,5 +1,7 @@
 import { STORAGE_KEY, WorkspaceSchema, type Workspace } from "./workspace";
 import { desktopBridge } from "./desktop";
+import { online } from "./edition";
+import { loadOnlineWorkspace, saveOnlineWorkspace } from "./online-store";
 import { toast } from "sonner";
 function upgradeWorkspace(raw: unknown): Workspace {
   const value = WorkspaceSchema.parse(raw);
@@ -41,6 +43,7 @@ function openDatabase() {
   return database;
 }
 export async function readWorkspace(): Promise<Workspace | null> {
+  if (online) return loadOnlineWorkspace(upgradeWorkspace);
   const desktop = desktopBridge();
   if (desktop) {
     const result = await desktop.readWorkspace();
@@ -86,6 +89,7 @@ function queueDesktopWrite(value: Workspace): Promise<void> {
   });
 }
 export async function writeWorkspace(value: Workspace) {
+  if (online) return saveOnlineWorkspace(value);
   const desktop = desktopBridge();
   if (desktop) return queueDesktopWrite(value);
   const db = await openDatabase();

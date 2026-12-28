@@ -136,6 +136,12 @@ test(
       );
     }
     assert.equal(files.length, 5);
+    assert.equal(
+      await page
+        .getByRole("link", { name: "在线使用", exact: true })
+        .getAttribute("href"),
+      "./app/",
+    );
     assert.ok(
       (await page.locator(".version").innerText()).includes("v" + version),
     );

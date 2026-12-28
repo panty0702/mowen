@@ -1,4 +1,5 @@
 "use client";
+import { online } from "@/lib/edition";
 import { useState } from "react";
 import { SettingsAssistant } from "./setting-assistant";
 import { Plus, Trash2, Pencil, Check } from "lucide-react";
@@ -65,11 +66,13 @@ export function Encyclopedia(props: CreationProps) {
       <PageTitle eyebrow="STORY BIBLE" title="小说百科" />
       <Tabs value={tab} onValueChange={setTab}>
         <TabsList className="page-tabs wrap-tabs">
-          {tabs.map(([id, label]) => (
-            <TabsTrigger key={id} value={id}>
-              {label}
-            </TabsTrigger>
-          ))}
+          {tabs
+            .filter(([id]) => !online || !["generate", "memory"].includes(id))
+            .map(([id, label]) => (
+              <TabsTrigger key={id} value={id}>
+                {label}
+              </TabsTrigger>
+            ))}
         </TabsList>
       </Tabs>
       {tab === "generate" ? (

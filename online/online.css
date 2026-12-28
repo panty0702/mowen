@@ -1,0 +1,519 @@
+/* The hosted edition keeps the manuscript quiet and the storage state visible. */
+.online {
+  --ink: #253b36;
+  --web-jade: #196859;
+  --web-line: #e4ebe6;
+  --web-muted: #5d706a;
+}
+.online .brand-caption {
+  color: var(--web-jade);
+  font-weight: 500;
+  font-size: 12px;
+}
+.online .brand-header {
+  padding-inline: 20px;
+}
+.online
+  :is(
+    .web-home,
+    .web-backup-button,
+    .web-title,
+    .web-notes-heading,
+    .web-section-title,
+    .web-section-title button,
+    .web-section-title h3,
+    .web-info-links,
+    .web-info-links a,
+    .web-option,
+    .web-option > span,
+    .web-option > div,
+    .web-backup-block > div,
+    .web-name-form,
+    .web-privacy,
+    .web-local-tip strong,
+    .web-storage-alert,
+    .web-storage-alert div,
+    .web-storage-alert button
+  ) {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.web-home {
+  margin-left: auto;
+  padding: 7px;
+  border-radius: 6px;
+  color: #5a766e;
+}
+.web-home:hover,
+.web-backup-button:hover {
+  background: #eff5f2;
+  color: #155443;
+}
+.online .web-backup-button {
+  padding: 7px 10px;
+  font-size: 13px;
+  white-space: nowrap;
+  border: 1px solid var(--web-line);
+  border-radius: 6px;
+  color: var(--web-jade);
+}
+.online .save-state:not(.save-failed),
+.online .editor-status,
+.online .chapter-meta,
+.online .chapter-meta button,
+.online .chapter-eyebrow {
+  color: var(--web-muted);
+}
+.online .save-state:not(.save-failed) svg {
+  color: #26806c;
+}
+.online .editor-status {
+  padding: 11px 25px;
+  font-size: 12px;
+  background: #fdfefd;
+}
+.online .editor-status .status-dot {
+  background: var(--web-jade);
+}
+.online .editor-status .failed-dot {
+  background: #a54626;
+}
+.online .chapter-eyebrow {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px;
+  font-size: 13px;
+  margin-bottom: 15px;
+}
+.online .chapter-eyebrow span {
+  margin: 0;
+}
+.online .web-title {
+  color: var(--web-jade);
+  max-width: min(90%, 420px);
+  min-width: 0;
+  min-height: 30px;
+  text-align: left;
+  font-weight: 500;
+}
+.online .web-title:hover {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.online .web-title span {
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  overflow: hidden;
+  color: inherit;
+}
+.online .chapter-title {
+  font-family:
+    "Noto Serif SC", "Source Han Serif SC", "Songti SC", SimSun, serif;
+  font-weight: 650;
+  color: var(--ink);
+  letter-spacing: 0.02em;
+}
+.online .manuscript-input {
+  font-family:
+    "Noto Serif SC", "Songti SC", "Source Han Serif SC", "Microsoft YaHei",
+    serif;
+  line-height: 2.05;
+  color: #2a3c36;
+  caret-color: #145f54;
+}
+.online .manuscript-input::placeholder {
+  color: #7d8e86;
+}
+.online .chapter-meta {
+  margin: 12px 0 29px;
+  font-size: 13px;
+}
+.online .chapter-title:focus {
+  box-shadow: none;
+}
+.online .topbar {
+  gap: 8px;
+}
+.online .book-item .book-cover {
+  z-index: 2;
+}
+.online .book-cover:not(.custom-cover) .plain-cover {
+  inset: auto 0 9px;
+  opacity: 0.3;
+}
+.online .book-cover:not(.custom-cover) .plain-cover svg {
+  width: 22px;
+  height: 22px;
+}
+.online .book-cover:not(.custom-cover) > span {
+  max-height: 168px;
+  line-height: 1.2;
+  letter-spacing: 0.05em;
+}
+.online .book-information :is(p, .book-meta, .genre-tag) {
+  color: var(--web-muted);
+}
+.online .profile small,
+.online .novel-switch small {
+  color: #657970;
+}
+.online .top-actions {
+  flex-shrink: 0;
+}
+.online .manuscript {
+  padding-top: clamp(35px, 6.8vh, 74px);
+  max-width: 840px;
+}
+.online .web-notes {
+  width: clamp(276px, 22vw, 350px);
+  flex: none;
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  background: #fbfcfa;
+  border-left: 1px solid var(--web-line);
+  color: var(--ink);
+}
+.online .web-notes-heading {
+  padding: 0 21px;
+  height: 51px;
+  flex: none;
+  border-bottom: 1px solid var(--web-line);
+  color: var(--web-jade);
+}
+.online .web-notes-heading h2 {
+  font-size: 15px;
+  font-weight: 650;
+}
+.online .web-notes-heading button {
+  margin-left: auto;
+}
+.web-notes-body {
+  flex: 1;
+  overflow: auto;
+  scrollbar-width: thin;
+  padding-inline: 22px;
+  overscroll-behavior: contain;
+}
+.web-notes-body section {
+  padding: 23px 0;
+  border-bottom: 1px solid var(--web-line);
+}
+.web-notes-body section:last-child {
+  border-bottom: 0;
+}
+.web-section-title {
+  justify-content: space-between;
+  margin-bottom: 12px;
+  font-size: 14px;
+  font-weight: 600;
+}
+.online .web-section-title button {
+  gap: 1px;
+  color: var(--web-jade);
+  font-weight: 400;
+  font-size: 12px;
+}
+.web-section-title button:hover,
+.web-local-tip button,
+.web-info-links a:hover {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.web-section-title small {
+  font-size: 12px;
+  font-weight: 400;
+  color: var(--web-muted);
+}
+.web-notes-body textarea {
+  display: block;
+  resize: vertical;
+  border-radius: 8px;
+  border: 1px solid #d9e3de;
+  width: 100%;
+  background: white;
+  padding: 12px 13px;
+  min-height: 110px;
+  height: 20dvh;
+  max-height: 50dvh;
+  line-height: 1.85;
+  font-size: 14px;
+  color: var(--ink);
+  outline: none;
+  caret-color: var(--web-jade);
+}
+.web-notes-body textarea:focus,
+.web-name-form input:focus,
+.web-option input:focus {
+  border-color: #76a99c;
+  box-shadow: 0 0 0 3px #1b73580c;
+}
+.web-notes-body textarea::placeholder {
+  color: #73837d;
+  font-size: 13px;
+}
+.web-notes-body details {
+  background: white;
+  border: 1px solid var(--web-line);
+  border-radius: 6px;
+  margin-bottom: 7px;
+  padding: 10px 12px;
+  overflow-wrap: anywhere;
+}
+.web-notes-body summary {
+  cursor: pointer;
+  font-size: 13px;
+  font-weight: 550;
+}
+.web-notes-body summary small {
+  margin-left: 10px;
+  font-weight: 400;
+  color: var(--web-muted);
+}
+.web-notes-body details p {
+  margin-top: 6px;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  color: var(--web-muted);
+  font-size: 13px;
+  line-height: 1.8;
+}
+.web-empty {
+  color: var(--web-muted);
+  font-size: 13px;
+  text-align: left;
+  line-height: 1.85;
+}
+.web-empty:hover {
+  color: var(--web-jade);
+}
+.web-local-tip {
+  padding: 16px 20px 92px;
+  background: #f7f6ef;
+  border-top: 1px solid #e9e6d8;
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  flex-shrink: 0;
+}
+.web-local-tip::before {
+  content: "";
+  position: absolute;
+  inset: auto 0 0;
+  height: 94px;
+  z-index: -1;
+  background: url("../docs/assets/qingshi-ferry.webp") 88% 65% / cover no-repeat;
+  mask-image: linear-gradient(transparent, black 55%);
+  opacity: 0.86;
+}
+.web-local-tip strong {
+  font-size: 13px;
+  color: #315b50;
+  font-weight: 600;
+}
+.web-local-tip p,
+.web-hint {
+  font-size: 12px;
+  color: #5d6961;
+  line-height: 1.85;
+  margin-top: 7px;
+}
+.web-local-tip button {
+  color: var(--web-jade);
+}
+.online .web-dialog {
+  width: min(calc(100% - 32px), 500px);
+  max-height: 90dvh;
+  overflow: auto;
+  gap: 19px;
+  padding: 26px;
+  background: #fff;
+  color: var(--ink);
+}
+.online .web-dialog [data-slot="dialog-title"] {
+  font-size: 19px;
+}
+.online .web-dialog [data-slot="dialog-description"] {
+  font-size: 13px;
+  line-height: 1.7;
+  color: var(--web-muted);
+}
+.web-name-form input,
+.web-option input {
+  min-width: 0;
+  flex: 1;
+  background: #fff;
+  padding: 9px 11px;
+  border: 1px solid #d9e3de;
+  outline: none;
+  border-radius: 7px;
+  font-size: 15px;
+}
+.online .web-name-form .button {
+  min-height: 41px;
+}
+.online .web-privacy {
+  align-items: flex-start;
+  gap: 12px;
+  background: #eff6f2;
+  color: #235e50;
+  padding: 17px;
+  border-radius: 9px;
+}
+.web-privacy strong,
+.web-backup-block h3 {
+  font-size: 14px;
+  font-weight: 600;
+}
+.web-backup-block small {
+  font-weight: 400;
+  font-size: 12px;
+  margin-left: 6px;
+  color: var(--web-muted);
+}
+.web-privacy p,
+.web-backup-block p {
+  margin-top: 5px;
+  line-height: 1.8;
+  font-size: 13px;
+  color: #51655d;
+}
+.web-backup-block > div {
+  margin-top: 13px;
+  flex-wrap: wrap;
+}
+.web-option,
+.web-info-links {
+  justify-content: space-between;
+  border-top: 1px solid var(--web-line);
+  padding-top: 16px;
+  font-size: 13px;
+}
+.web-option input {
+  width: 98px;
+  flex: 0 1 98px;
+  padding: 7px 8px;
+  font-size: 13px;
+}
+.web-option .button,
+.web-name-form .button {
+  flex: none;
+}
+.web-info-links a {
+  color: var(--web-jade);
+}
+.web-storage-alert {
+  justify-content: space-between;
+  padding: 10px 22px;
+  font-size: 13px;
+  line-height: 1.8;
+  color: #833b1c;
+  background: #fff3e4;
+  border-block: 1px solid #efd9c6;
+}
+.web-storage-alert span {
+  flex: 1;
+}
+.web-storage-alert button {
+  border-radius: 5px;
+  background: white;
+  border: 1px solid #dbb49a;
+  padding: 4px 10px;
+  font-weight: 550;
+}
+@media (max-height: 720px) {
+  .web-local-tip {
+    padding-bottom: 16px;
+  }
+  .web-local-tip::before {
+    display: none;
+  }
+}
+.web-notes-shade {
+  display: none;
+}
+@media (max-width: 1099px) {
+  .web-notes-shade {
+    display: block;
+    position: fixed;
+    inset: 0;
+    z-index: 24;
+    background: #142b223b;
+  }
+  .online .web-notes {
+    position: fixed;
+    z-index: 25;
+    right: 0;
+    top: 65px;
+    bottom: 0;
+    width: min(332px, 100%);
+    box-shadow: -12px 0 30px #10312718;
+  }
+}
+@media (min-width: 768px) and (max-width: 1150px) {
+  .online .save-state {
+    display: flex;
+    font-size: 11px;
+  }
+  .online .manuscript {
+    padding-inline: clamp(30px, 5vw, 65px);
+  }
+}
+@media (max-width: 767px) {
+  .online .web-notes {
+    top: 56px;
+  }
+  .online .topbar {
+    padding-inline: 10px;
+  }
+  .online .web-backup-button {
+    padding: 8px;
+    border: 0;
+  }
+  .online .web-backup-button svg {
+    display: none;
+  }
+  .online .editor-status {
+    font-size: 11px;
+    padding: 9px 15px max(9px, env(safe-area-inset-bottom));
+  }
+  .online .editor-toolbar {
+    padding-inline: 15px;
+    gap: 6px;
+  }
+  .online .manuscript {
+    padding: 26px 21px 42vh;
+  }
+  .online .chapter-meta {
+    font-size: 12px;
+    margin-bottom: 22px;
+    gap: 11px;
+  }
+  .online .web-dialog {
+    padding: 22px 18px;
+    gap: 16px;
+  }
+  .online .web-dialog [data-slot="dialog-header"] {
+    text-align: left;
+    padding-right: 17px;
+  }
+  .online .web-dialog input {
+    font-size: 16px;
+  }
+  .web-option input {
+    max-width: 82px;
+  }
+  .online .web-storage-alert {
+    flex-direction: column;
+    align-items: flex-start;
+    padding: 10px 15px;
+    gap: 6px;
+    max-height: 32dvh;
+    overflow: auto;
+  }
+  .web-storage-alert button {
+    padding: 3px 8px;
+  }
+}

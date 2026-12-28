@@ -1,4 +1,5 @@
 "use client";
+import { online } from "@/lib/edition";
 import { useEffect, useRef, useState } from "react";
 import { Loader2, Square, Sparkles, Settings2 } from "lucide-react";
 import type { Connection } from "./ai-assistant";
@@ -10,6 +11,7 @@ export async function requestAnalysis(
   context: unknown,
   signal: AbortSignal,
 ) {
+  if (online) throw new Error("网页版不发送模型请求");
   const response = await fetch("/api/ai", {
     method: "POST",
     headers: { "Content-Type": "application/json" },

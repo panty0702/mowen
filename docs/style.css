@@ -303,6 +303,17 @@ h1 {
   color: white;
   box-shadow: 0 4px 10px #183f3520;
 }
+.online-link {
+  gap: 13px;
+}
+.online-link .icon:last-child {
+  width: 17px;
+}
+@media (max-width: 375px) {
+  .buttons .online-link .icon:last-child {
+    display: none;
+  }
+}
 .primary:hover {
   background: var(--deep);
   box-shadow: 0 6px 20px #183f3533;

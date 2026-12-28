@@ -1,3 +1,5 @@
+import { coverPath } from "./edition";
+
 export const coverPresets = [
   { id: "xianxia", name: "国风仙侠" },
   { id: "xuanhuan", name: "东方玄幻" },
@@ -7,6 +9,6 @@ export const coverPresets = [
   { id: "scifi", name: "科幻未来" },
   { id: "post-apocalypse", name: "末世冒险" },
   { id: "pastoral", name: "田园治愈" },
-].map((preset) => ({ ...preset, image: `/covers/${preset.id}.png` }));
+].map((preset) => ({ ...preset, image: coverPath(preset.id) }));
 
 export type CoverPreset = (typeof coverPresets)[number];

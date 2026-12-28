@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { coverPath } from "./edition";
 import { LibrarySchema } from "./creative-library";
 import { CoverSchema } from "./book-cover";
 import {
@@ -27,6 +28,7 @@ export const CharacterSchema = z.object({
   profile: ProfileSchema.optional(),
 });
 export const NovelSchema = z.object({
+  lastChapterId: z.string().optional(),
   cover: CoverSchema.nullable().optional(),
   id: z.string(),
   title: z.string().min(1),
@@ -66,7 +68,7 @@ export type Character = z.infer<typeof CharacterSchema>;
 export type Novel = z.infer<typeof NovelSchema>;
 export type Workspace = z.infer<typeof WorkspaceSchema>;
 export const STORAGE_KEY = "mowen.workspace.v1";
-export const cover = "/covers/xianxia.png";
+export const cover = coverPath("xianxia");
 export const countWords = (text: string) =>
   (text.match(/[\p{Script=Han}]|[\p{L}\p{N}]+/gu) || []).length;
 export function newNovel(title: string, genre: string): Novel {
@@ -103,6 +105,9 @@ export function cloneNovel(n: Novel): Novel {
   return {
     ...n,
     id: novelId,
+    lastChapterId: n.lastChapterId
+      ? chapterIds.get(n.lastChapterId)
+      : undefined,
     title: n.title + "（导入）",
     chapters: n.chapters.map((c) => ({
       ...c,

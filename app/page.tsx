@@ -1,10 +1,11 @@
 "use client";
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useManuscriptEditor } from "@/components/use-manuscript-editor";
 import { emptyImageConnection } from "@/lib/book-cover";
 import { useDesktopLifecycle } from "@/components/desktop-integration";
 import {
   Feather,
+  House as ArrowHome,
   Cloud,
   Library,
   FileText,
@@ -74,6 +75,14 @@ import {
 import { project, localDay, type Project } from "@/lib/project-model";
 import { snapshot } from "@/lib/creation-tools";
 import { readWorkspace, writeWorkspace } from "@/lib/persistence";
+import { online } from "@/lib/edition";
+import { blankWorkspace, ShelfConflict } from "@/lib/online-store";
+import {
+  BrowserSettings,
+  StorageAlert,
+  WebTitle,
+  WritingNotes,
+} from "@/components/online-workspace";
 import {
   ProjectOverview,
   Ideas,
@@ -149,19 +158,71 @@ function DismissMobileNavigation({ selection }: { selection: string }) {
   return null;
 }
 export default function Home() {
-  const [data, setData] = useState<Workspace>(seed);
+  const [data, setShelf] = useState<Workspace>(seed);
+  const setData = useCallback<React.Dispatch<React.SetStateAction<Workspace>>>(
+    (change) => {
+      if (!online || typeof change !== "function") {
+        setShelf(change);
+        return;
+      }
+      setShelf((previous) => {
+        const next = change(previous);
+        if (next.activeNovel === previous.activeNovel) return next;
+        // When switching books (including after creating/importing one), keep
+        // the chapter we just left so every novel can resume independently.
+        return {
+          ...next,
+          novels: next.novels.map((n) =>
+            n.id === previous.activeNovel && n.chapters.length > 1
+              ? { ...n, lastChapterId: previous.activeChapter }
+              : n,
+          ),
+        };
+      });
+    },
+    [],
+  );
   const [ready, setReady] = useState(false);
   const [lastSave, setLastSave] = useState<{
     data?: Workspace;
     status: string;
   }>({ status: "正在读取" });
   const saved = ready && lastSave.data !== data ? "正在保存" : lastSave.status;
-  const [view, setView] = useState<View>("vocabulary");
+  const [view, setView] = useState<View>(online ? "editor" : "vocabulary");
+  const [problem, setProblem] = useState<{
+    message: string;
+    retry: boolean;
+  } | null>(null);
+  const [retry, setRetry] = useState(0);
+  const initialShelf = useRef<Workspace | null>(null);
   const [cloudSidebar, setCloudSidebar] = useState<HTMLDivElement | null>(null);
   const [openedNovel, setOpenedNovel] = useState<string | null>(null);
   const [assistant, setAssistant] = useState(
-    () => typeof window === "undefined" || window.innerWidth >= 980,
+    () =>
+      typeof window === "undefined" ||
+      window.innerWidth >= (online ? 1100 : 980),
   );
+  useEffect(() => {
+    if (!online) return;
+    const compact = window.matchMedia("(max-width: 1099px)");
+    const shrink = () => {
+      if (compact.matches) setAssistant(false);
+    };
+    function escape(event: KeyboardEvent) {
+      if (
+        compact.matches &&
+        event.key === "Escape" &&
+        !document.querySelector('[role="dialog"]')
+      )
+        setAssistant(false);
+    }
+    compact.addEventListener("change", shrink);
+    window.addEventListener("keydown", escape);
+    return () => {
+      compact.removeEventListener("change", shrink);
+      window.removeEventListener("keydown", escape);
+    };
+  }, []);
   const [focus, setFocus] = useState(false);
   const [query, setQuery] = useState("");
   const [fontSize, setFontSize] = useState(17);
@@ -199,6 +260,7 @@ export default function Home() {
     latestData.current = data;
   }, [data]);
   useEffect(() => {
+    if (online) return;
     const context = (
       document as Document & {
         modelContext?: {
@@ -376,11 +438,34 @@ export default function Home() {
     readWorkspace()
       .then((stored) => {
         if (!active) return;
-        if (stored) setData(stored);
+        if (online) {
+          const shelf = stored || blankWorkspace();
+          setData(shelf);
+          initialShelf.current = shelf;
+          setOpenedNovel(shelf.activeNovel);
+          setLastSave({
+            data: shelf,
+            status: stored ? "已保存到此浏览器" : "浏览器本地自动保存",
+          });
+        } else if (stored) setData(stored);
         setReady(true);
       })
       .catch(() => {
         if (active) {
+          if (online) {
+            const draft = blankWorkspace();
+            initialShelf.current = draft;
+            setData(draft);
+            setOpenedNovel(draft.activeNovel);
+            setLastSave({ data: draft, status: "读取失败" });
+            setProblem({
+              message:
+                "无法读取浏览器存储，原作品未覆盖。当前只能临时写作，请导出备份后检查网站存储权限并重新打开。",
+              retry: false,
+            });
+            setReady(true);
+            return;
+          }
           setView("books");
           setLastSave({ status: "读取失败" });
           toast.error("作品读取失败，原有数据未覆盖。请导入备份恢复。");
@@ -389,22 +474,72 @@ export default function Home() {
     return () => {
       active = false;
     };
-  }, []);
+  }, [setData]);
   useEffect(() => {
     if (!ready) return;
+    if (online && data === initialShelf.current) return;
     const seq = ++saveSequence.current;
     writeWorkspace(data)
       .then(() => {
-        if (seq === saveSequence.current)
-          setLastSave({ data, status: "已保存到本机" });
+        if (seq === saveSequence.current) {
+          if (online) setProblem(null);
+          setLastSave({
+            data,
+            status: online ? "已保存到此浏览器" : "已保存到本机",
+          });
+        }
       })
-      .catch(() => {
+      .catch((error: unknown) => {
         if (seq === saveSequence.current) {
           setLastSave({ data, status: "保存失败" });
-          toast.error("保存失败，请立即导出完整备份。");
+          if (online) {
+            const conflict = error instanceof ShelfConflict;
+            const full =
+              error instanceof DOMException &&
+              error.name === "QuotaExceededError";
+            setProblem((previous) =>
+              previous && !previous.retry
+                ? previous
+                : {
+                    message: conflict
+                      ? error.message
+                      : full
+                        ? "本地存储空间不足，改动尚未保存。请先导出备份，腾出空间后再试。"
+                        : "保存失败。请立即导出备份，再检查浏览器是否允许此网站保存数据。",
+                    retry: !conflict,
+                  },
+            );
+          } else toast.error("保存失败，请立即导出完整备份。");
         }
       });
-  }, [data, ready]);
+  }, [data, ready, retry]);
+  useEffect(() => {
+    if (!online || !ready) return;
+    const dirty =
+      data !== initialShelf.current && (lastSave.data !== data || !!problem);
+    function warn(event: BeforeUnloadEvent) {
+      event.preventDefault();
+      event.returnValue = true;
+    }
+    function onKey(event: KeyboardEvent) {
+      if (
+        !(event.ctrlKey || event.metaKey) ||
+        event.altKey ||
+        event.key.toLowerCase() !== "s"
+      )
+        return;
+      event.preventDefault();
+      if (problem) setSettingsOpen(true);
+      else if (dirty) toast.message("正在保存到此浏览器");
+      else toast.success("已启用浏览器本地自动保存");
+    }
+    if (dirty) window.addEventListener("beforeunload", warn);
+    window.addEventListener("keydown", onKey);
+    return () => {
+      window.removeEventListener("beforeunload", warn);
+      window.removeEventListener("keydown", onKey);
+    };
+  }, [ready, data, lastSave.data, problem]);
   function updateChapter(patch: Partial<Chapter>) {
     updateNovel({
       chapters: novel.chapters.map((c) =>
@@ -534,11 +669,14 @@ export default function Home() {
         ? {
             ...d,
             activeNovel: id,
-            activeChapter: selected.chapters.some(
-              (c) => c.id === d.activeChapter,
-            )
-              ? d.activeChapter
-              : selected.chapters[0].id,
+            activeChapter:
+              selected.chapters.find(
+                (c) =>
+                  c.id ===
+                  (online && d.activeNovel !== id
+                    ? selected.lastChapterId
+                    : d.activeChapter),
+              )?.id ?? selected.chapters[0].id,
           }
         : d;
     });
@@ -626,26 +764,30 @@ export default function Home() {
     applySettings,
   };
   const renderNav = (items: (typeof navigation)[number][]) =>
-    items.map((item) => (
-      <button
-        key={item.id}
-        className={view === item.id ? "active" : ""}
-        onClick={() => {
-          setView(item.id);
-          setNavEpoch((n) => n + 1);
-        }}
-      >
-        <item.icon size={17} />
-        {item.label}
-        {item.id === "images" && <span className="beta-tag">BETA</span>}
-      </button>
-    ));
+    items
+      .filter(
+        (item) => !online || !["ideas", "review", "images"].includes(item.id),
+      )
+      .map((item) => (
+        <button
+          key={item.id}
+          className={view === item.id ? "active" : ""}
+          onClick={() => {
+            setView(item.id);
+            setNavEpoch((n) => n + 1);
+          }}
+        >
+          <item.icon size={17} />
+          {item.label}
+          {item.id === "images" && <span className="beta-tag">BETA</span>}
+        </button>
+      ));
   if (!ready && saved !== "读取失败") {
     return (
       <main className="workspace-loading" role="status">
         <Feather size={28} />
         <h1>墨文</h1>
-        <p>正在读取本机作品……</p>
+        <p>{online ? "正在打开浏览器中的作品……" : "正在读取本机作品……"}</p>
       </main>
     );
   }
@@ -675,8 +817,21 @@ export default function Home() {
               <Feather size={22} />
             </div>
             <span className="brand-name">
-              墨文<span className="brand-caption">创作工作台</span>
+              墨文
+              <span className="brand-caption">
+                {online ? "网页版" : "创作工作台"}
+              </span>
             </span>
+            {online && (
+              <a
+                href="../"
+                className="web-home"
+                aria-label="返回墨文官网"
+                title="返回墨文官网"
+              >
+                <ArrowHome size={16} />
+              </a>
+            )}
           </SidebarHeader>
           <SidebarContent className="sidebar-content">
             <button
@@ -748,7 +903,14 @@ export default function Home() {
                   )}
                   <span>
                     <strong>{novel.title}</strong>
-                    <small>{novel.genre} · 连载中</small>
+                    <small>
+                      {online
+                        ? novel.chapters.length +
+                          " 章 · " +
+                          total.toLocaleString() +
+                          " 字"
+                        : novel.genre + " · 连载中"}
+                    </small>
                   </span>
                   <ChevronDown size={15} />
                 </button>
@@ -856,7 +1018,8 @@ export default function Home() {
             <button className="profile" onClick={() => setSettingsOpen(true)}>
               <span className="avatar">我</span>
               <span>
-                我的创作空间<small>本地个人版</small>
+                {online ? "创作空间与备份" : "我的创作空间"}
+                <small>{online ? "浏览器本地保存" : "本地个人版"}</small>
               </span>
               <Settings2 size={17} />
             </button>
@@ -865,7 +1028,9 @@ export default function Home() {
         <main className="main-workspace">
           <header className="topbar">
             <div className="breadcrumbs">
-              <SidebarTrigger />
+              <SidebarTrigger
+                aria-label={online ? "打开作品导航" : undefined}
+              />
               <span>{inBook ? novel.title : "我的创作空间"}</span>
               <ChevronRight size={14} />
               <strong>
@@ -894,6 +1059,16 @@ export default function Home() {
                 )}
                 {saved}
               </span>
+              {online && (
+                <button
+                  className="web-backup-button"
+                  aria-label="创作空间与备份"
+                  onClick={() => setSettingsOpen(true)}
+                >
+                  <Database size={15} />
+                  <span>备份</span>
+                </button>
+              )}
               <IconButton
                 label={focus ? "退出专注模式" : "专注模式"}
                 onClick={() => setFocus(!focus)}
@@ -906,12 +1081,20 @@ export default function Home() {
                   onClick={download}
                 >
                   <Download size={15} />
-                  导出
+                  {online ? "导出 TXT" : "导出"}
                 </button>
               )}
-              {inBook && (
+              {inBook && (!online || view === "editor") && (
                 <IconButton
-                  label={assistant ? "收起 AI 助手" : "打开 AI 助手"}
+                  label={
+                    online
+                      ? assistant
+                        ? "收起写作手记"
+                        : "打开写作手记"
+                      : assistant
+                        ? "收起 AI 助手"
+                        : "打开 AI 助手"
+                  }
                   onClick={() => setAssistant(!assistant)}
                 >
                   {assistant ? (
@@ -923,6 +1106,13 @@ export default function Home() {
               )}
             </div>
           </header>
+          {online && problem && (
+            <StorageAlert
+              message={problem.message}
+              data={data}
+              retry={problem.retry ? () => setRetry((n) => n + 1) : undefined}
+            />
+          )}
           <div className="work-area">
             {view === "editor" ? (
               <section className="editor-area">
@@ -975,9 +1165,16 @@ export default function Home() {
                 <div className="manuscript-scroll" ref={scrollRef}>
                   <article className="manuscript">
                     <div className="chapter-eyebrow">
-                      {project(novel).volumes.find(
-                        (v) => v.id === chapter.volumeId,
-                      )?.title || novel.title}
+                      {online ? (
+                        <WebTitle
+                          title={novel.title}
+                          change={(title) => updateNovel({ title })}
+                        />
+                      ) : (
+                        project(novel).volumes.find(
+                          (v) => v.id === chapter.volumeId,
+                        )?.title || novel.title
+                      )}
                       <span> / </span>第 {novel.chapters.indexOf(chapter) + 1}{" "}
                       章
                     </div>
@@ -1075,7 +1272,9 @@ export default function Home() {
                 novel={novel}
                 update={updateNovel}
                 assistant={
-                  <SettingsAssistant {...creationProps} focus="characters" />
+                  !online && (
+                    <SettingsAssistant {...creationProps} focus="characters" />
+                  )
                 }
               />
             ) : view === "images" ? (
@@ -1145,7 +1344,28 @@ export default function Home() {
             ) : (
               <History key={novel.id} {...creationProps} />
             )}
-            {assistant && !focus && view === "editor" && (
+            {online && assistant && !focus && view === "editor" && (
+              <>
+                <button
+                  className="web-notes-shade"
+                  aria-label="返回正文"
+                  tabIndex={-1}
+                  onClick={() => setAssistant(false)}
+                />
+                <WritingNotes
+                  novel={novel}
+                  chapter={chapter}
+                  edit={(outline) => updateChapter({ outline })}
+                  open={(next) => {
+                    setView(next);
+                    if (window.innerWidth < 1100) setAssistant(false);
+                  }}
+                  close={() => setAssistant(false)}
+                  showBackup={() => setSettingsOpen(true)}
+                />
+              </>
+            )}
+            {!online && assistant && !focus && view === "editor" && (
               <WriterAssistant
                 recipes={creativeLibrary.recipes}
                 updateRecipes={(fn) =>
@@ -1163,18 +1383,36 @@ export default function Home() {
             )}
           </div>
         </main>
-        <ConnectionSettings
-          open={settingsOpen}
-          onOpenChange={setSettingsOpen}
-          role={editingRole}
-          onRoleChange={setEditingRole}
-          connection={editingRole === "review" ? reviewConnection : connection}
-          setConnection={
-            editingRole === "review" ? setReviewConnection : setConnection
-          }
-          goal={data.goal}
-          setGoal={(goal) => setData((d) => ({ ...d, goal }))}
-        />
+        {online && settingsOpen && (
+          <BrowserSettings
+            data={data}
+            setData={setData}
+            close={() => setSettingsOpen(false)}
+            exportBook={download}
+            imported={() => {
+              setSettingsOpen(false);
+              setOpenedNovel(null);
+              setView("books");
+              setFocus(false);
+            }}
+          />
+        )}
+        {!online && (
+          <ConnectionSettings
+            open={settingsOpen}
+            onOpenChange={setSettingsOpen}
+            role={editingRole}
+            onRoleChange={setEditingRole}
+            connection={
+              editingRole === "review" ? reviewConnection : connection
+            }
+            setConnection={
+              editingRole === "review" ? setReviewConnection : setConnection
+            }
+            goal={data.goal}
+            setGoal={(goal) => setData((d) => ({ ...d, goal }))}
+          />
+        )}
         <AlertDialog open={deleteChapter} onOpenChange={setDeleteChapter}>
           <AlertDialogContent>
             <AlertDialogHeader>

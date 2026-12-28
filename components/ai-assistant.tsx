@@ -1,4 +1,5 @@
 "use client";
+import { online } from "@/lib/edition";
 import { useState } from "react";
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import {
@@ -21,7 +22,7 @@ export type Connection = {
   reasoningEffort: ReasoningEffort;
 };
 export const emptyConnection: Connection = {
-  baseUrl: "https://api.openai.com/v1",
+  baseUrl: online ? "" : "https://api.openai.com/v1",
   model: "",
   apiKey: "",
   reasoningEffort: "auto",

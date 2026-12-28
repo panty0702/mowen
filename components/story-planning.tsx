@@ -1,4 +1,5 @@
 "use client";
+import { online } from "@/lib/edition";
 import { useState } from "react";
 import { Plus, Trash2, ArrowRight, FileText, BookmarkPlus } from "lucide-react";
 import { z } from "zod";
@@ -74,12 +75,14 @@ export function ProjectOverview(props: CreationProps) {
           options={platforms}
           onChange={(platform) => updateProject({ platform })}
         />
-        <Choice
-          label="创作模式"
-          value={p.mode}
-          options={["作者主导", "AI 辅助", "AI 自动起草"]}
-          onChange={(mode) => updateProject({ mode })}
-        />
+        {!online && (
+          <Choice
+            label="创作模式"
+            value={p.mode}
+            options={["作者主导", "AI 辅助", "AI 自动起草"]}
+            onChange={(mode) => updateProject({ mode })}
+          />
+        )}
         <Choice
           label="默认文风"
           value={p.style}
@@ -123,7 +126,9 @@ export function ProjectOverview(props: CreationProps) {
         value={p.voice}
         onChange={(voice) => updateProject({ voice })}
       />
-      <p className="muted-text">“AI 自动起草”仍由你触发生成并审阅后采用。</p>
+      {!online && (
+        <p className="muted-text">“AI 自动起草”仍由你触发生成并审阅后采用。</p>
+      )}
     </section>
   );
 }
@@ -219,7 +224,7 @@ export function OutlineStudio(props: CreationProps) {
         <TabsList className="page-tabs">
           <TabsTrigger value="plan">全书与分卷</TabsTrigger>
           <TabsTrigger value="chapters">章纲与写作卡</TabsTrigger>
-          <TabsTrigger value="generate">AI 大纲工坊</TabsTrigger>
+          {!online && <TabsTrigger value="generate">AI 大纲工坊</TabsTrigger>}
         </TabsList>
       </Tabs>
       {tab === "plan" ? (

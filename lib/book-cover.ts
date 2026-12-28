@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { online } from "./edition";
 
 export const CoverSchema = z.object({
   image: z
@@ -22,7 +23,7 @@ export const ImageConnectionSchema = z.object({
 });
 export type ImageConnection = z.infer<typeof ImageConnectionSchema>;
 export const emptyImageConnection: ImageConnection = {
-  baseUrl: "https://api.openai.com/v1",
+  baseUrl: online ? "" : "https://api.openai.com/v1",
   model: "",
   apiKey: "",
   size: "1024x1536",

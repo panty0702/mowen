@@ -1,4 +1,5 @@
 "use client";
+import { online } from "@/lib/edition";
 import { useEffect, useRef, useState } from "react";
 import {
   BookImage,
@@ -45,7 +46,7 @@ export function BookCoverEditor({
   const [tab, setTab] = useState(
     value?.source === "upload"
       ? "upload"
-      : value?.source === "generated"
+      : !online && value?.source === "generated"
         ? "generate"
         : "preset",
   );
@@ -160,6 +161,7 @@ export function BookCoverEditor({
     }
   }
   async function generate() {
+    if (online) return;
     if (busy) return;
     if (!title.trim()) {
       setError("请先填写作品名称");
@@ -291,9 +293,11 @@ export function BookCoverEditor({
             <TabsTrigger value="upload" disabled={busy}>
               上传图片
             </TabsTrigger>
-            <TabsTrigger value="generate" disabled={busy}>
-              AI 生成
-            </TabsTrigger>
+            {!online && (
+              <TabsTrigger value="generate" disabled={busy}>
+                AI 生成
+              </TabsTrigger>
+            )}
           </TabsList>
         </Tabs>
         {tab === "preset" ? (
@@ -358,7 +362,7 @@ export function BookCoverEditor({
               }}
             />
           </>
-        ) : (
+        ) : online ? null : (
           <>
             <Choice
               label="生成依据"

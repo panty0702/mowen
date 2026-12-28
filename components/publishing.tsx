@@ -1,11 +1,7 @@
 "use client";
+import { online } from "@/lib/edition";
 import { useEffect, useState } from "react";
-import {
-  Plus,
-  Trash2,
-  Download,
-  ExternalLink,
-} from "lucide-react";
+import { Plus, Trash2, Download, ExternalLink } from "lucide-react";
 import { toast } from "sonner";
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Checkbox } from "@/components/ui/checkbox";
@@ -24,11 +20,7 @@ import {
   DialogTitle,
   DialogDescription,
 } from "@/components/ui/dialog";
-import {
-  project,
-  localDay,
-  safeDocumentUrl,
-} from "@/lib/project-model";
+import { project, localDay, safeDocumentUrl } from "@/lib/project-model";
 import {
   PageTitle,
   TaskPanel,
@@ -168,25 +160,29 @@ export function Publishing(props: CreationProps) {
               导出投稿材料
             </button>
           </div>
-          <div className="project-fields">
-            <Choice
-              label="投稿工具"
-              value={tool}
-              options={Object.keys(toolMap)}
-              onChange={setTool}
-            />
-          </div>
-          <Field
-            label="投稿补充要求"
-            value={brief}
-            onChange={setBrief}
-            maxLength={1500}
-          />
-          <TaskPanel
-            {...props}
-            tool={toolMap[tool as keyof typeof toolMap]}
-            input={brief}
-          />
+          {!online && (
+            <>
+              <div className="project-fields">
+                <Choice
+                  label="投稿工具"
+                  value={tool}
+                  options={Object.keys(toolMap)}
+                  onChange={setTool}
+                />
+              </div>
+              <Field
+                label="投稿补充要求"
+                value={brief}
+                onChange={setBrief}
+                maxLength={1500}
+              />
+              <TaskPanel
+                {...props}
+                tool={toolMap[tool as keyof typeof toolMap]}
+                input={brief}
+              />
+            </>
+          )}
         </>
       ) : tab === "schedule" ? (
         <>

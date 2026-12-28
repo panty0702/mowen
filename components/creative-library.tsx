@@ -1,4 +1,5 @@
 "use client";
+import { online } from "@/lib/edition";
 import { useRef, useState } from "react";
 import {
   Upload,
@@ -151,7 +152,11 @@ export function BookStyleLibrary(props: LibraryProps) {
         <div>
           {!props.library.styles.length && (
             <div className="empty-state">
-              <p>分析书籍后，保存你的第一套风格。</p>
+              <p>
+                {online
+                  ? "可从桌面版备份导入已有风格档案。"
+                  : "分析书籍后，保存你的第一套风格。"}
+              </p>
             </div>
           )}
           {props.library.styles.map((s) => (
@@ -226,38 +231,46 @@ function BookAnalysis({
           </button>
         </div>
       )}
-      <p className="muted-text">
-        完整分段分析，共 {splitDocument(book.text).length}{" "}
-        段；完成后归纳写作技法与提示词模板。按模型服务实际调用计费。
-      </p>
+      {online ? (
+        <p className="muted-text">
+          正文仅保存在此浏览器。选择「查看词云」研读用词和原句。
+        </p>
+      ) : (
+        <p className="muted-text">
+          完整分段分析，共 {splitDocument(book.text).length}{" "}
+          段；完成后归纳写作技法与提示词模板。按模型服务实际调用计费。
+        </p>
+      )}
       <details className="source-preview">
         <summary>原文预览 · {book.text.length.toLocaleString()} 字符</summary>
         <pre>{book.text.slice(0, 4000)}</pre>
       </details>
-      <AnalysisControls
-        task={task}
-        label={book.notes.length ? "继续分析并汇总" : "分析整本书"}
-        connection={props.connection}
-        openSettings={props.openSettings}
-        onRun={() => {
-          setSaved(false);
-          task.run({
-            text: book.text,
-            notes: book.notes,
-            chunkPrompt:
-              "分析小说的叙述视角、句式词汇、节奏、人物塑造、情感层次、对话、细节和章末处理，归纳可迁移的写作技法与反例，标记发生变化的部分。",
-            finalPrompt: STYLE_PROMPT,
-            context: { book: book.title },
-            onNote: (notes) =>
-              props.updateLibrary((l) => ({
-                ...l,
-                books: l.books.map((b) =>
-                  b.id === book.id ? { ...b, notes } : b,
-                ),
-              })),
-          });
-        }}
-      />
+      {!online && (
+        <AnalysisControls
+          task={task}
+          label={book.notes.length ? "继续分析并汇总" : "分析整本书"}
+          connection={props.connection}
+          openSettings={props.openSettings}
+          onRun={() => {
+            setSaved(false);
+            task.run({
+              text: book.text,
+              notes: book.notes,
+              chunkPrompt:
+                "分析小说的叙述视角、句式词汇、节奏、人物塑造、情感层次、对话、细节和章末处理，归纳可迁移的写作技法与反例，标记发生变化的部分。",
+              finalPrompt: STYLE_PROMPT,
+              context: { book: book.title },
+              onNote: (notes) =>
+                props.updateLibrary((l) => ({
+                  ...l,
+                  books: l.books.map((b) =>
+                    b.id === book.id ? { ...b, notes } : b,
+                  ),
+                })),
+            });
+          }}
+        />
+      )}
       {task.result && (
         <>
           <StyleDescription value={task.result} />
@@ -598,28 +611,33 @@ function IdeaEditor({
             e.target.value = "";
           }}
         />
-        <Field
-          label="灵感完善方向"
-          value={direction}
-          onChange={setDirection}
-          maxLength={1500}
-        />
+        {!online && (
+          <Field
+            label="灵感完善方向"
+            value={direction}
+            onChange={setDirection}
+            maxLength={1500}
+          />
+        )}
       </fieldset>
-      <AnalysisControls
-        task={task}
-        label="完善为人物与世界观"
-        connection={props.connection}
-        openSettings={props.openSettings}
-        onRun={() =>
-          task.run({
-            text: idea.text,
-            chunkPrompt: "提取灵感中的人物、世界规则、冲突种子和未知问题。",
-            finalPrompt: SETTINGS_PROMPT + "\n按以下方向扩展完善：" + direction,
-            onComplete: (draft) => patch({ draft }),
-            context: { title: idea.title, tags: idea.tags, direction },
-          })
-        }
-      />
+      {!online && (
+        <AnalysisControls
+          task={task}
+          label="完善为人物与世界观"
+          connection={props.connection}
+          openSettings={props.openSettings}
+          onRun={() =>
+            task.run({
+              text: idea.text,
+              chunkPrompt: "提取灵感中的人物、世界规则、冲突种子和未知问题。",
+              finalPrompt:
+                SETTINGS_PROMPT + "\n按以下方向扩展完善：" + direction,
+              onComplete: (draft) => patch({ draft }),
+              context: { title: idea.title, tags: idea.tags, direction },
+            })
+          }
+        />
+      )}
       {idea.draft && (
         <>
           <ReferenceChoice
