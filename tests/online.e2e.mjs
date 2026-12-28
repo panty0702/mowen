@@ -306,13 +306,11 @@ test("官网在线入口、写作与本地存储", { timeout: 115000 }, async (t
     await editor(page);
     assert.equal(await body(page).inputValue(), "");
     await page.locator(".web-backup-button").click();
-    await page
-      .getByLabel("导入备份文件")
-      .setInputFiles({
-        name: backup.name,
-        mimeType: "application/json",
-        buffer: backup.bytes,
-      });
+    await page.getByLabel("导入备份文件").setInputFiles({
+      name: backup.name,
+      mimeType: "application/json",
+      buffer: backup.bytes,
+    });
     await page.locator(".book-item").first().waitFor();
     assert.equal(await page.locator(".book-item").count(), 1);
     await button(page, "继续创作").first().click();
@@ -459,6 +457,327 @@ test(
     } catch (e) {
       t.diagnostic(JSON.stringify(errors.slice(0, 6)));
       await capture(page, "failed-storage").catch(() => {});
+      throw e;
+    }
+  },
+);
+// Programmatic DOM selection exercises the same selectionchange path as
+// keyboard or touch selection, without assuming font metrics on the host.
+async function selectQuote(page, text) {
+  const node = page.locator(".rd-prose");
+  await node.evaluate((root, quote) => {
+    const start = root.textContent.indexOf(quote);
+    if (start < 0)
+      throw new Error("Test selection is not present on this page");
+    const end = start + quote.length;
+    const words = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
+    const range = document.createRange();
+    let count = 0;
+    while (words.nextNode()) {
+      const here = words.currentNode;
+      const length = here.textContent.length;
+      if (count <= start && start < count + length)
+        range.setStart(here, start - count);
+      if (count < end && end <= count + length) {
+        range.setEnd(here, end - count);
+        break;
+      }
+      count += length;
+    }
+    const selection = window.getSelection();
+    selection.removeAllRanges();
+    selection.addRange(range);
+  }, text);
+  await page.waitForFunction(
+    (str) => document.querySelector(".rd-note h3")?.textContent === str,
+    text,
+  );
+}
+
+test(
+  "原文研读、断网查词、跨段划线、导出和恢复",
+  { timeout: 95000 },
+  async (t) => {
+    const { app, open, errors, requests } = await setup(t);
+    let { page, context } = await open();
+    const quote = "朱批只写了一个「准」字。\n\n我却整夜没敢阖眼。";
+    const text = [
+      "第一章 迟到的灯",
+      "南天门的灯火阑珊处，值日仙官在门外踟蹰。",
+      "月老说：“磨刀不误砍柴工。”",
+      "傍晚，树影斑驳。有人拎着一盏琉璃灯。",
+      quote,
+      "灯还亮着。",
+      "第二章 三更",
+      "老话说，金鸡一叫，俸禄就到。",
+      "司夜官翻了翻案卷，没人敢催。".repeat(250),
+      "第三章 归途",
+      "倏忽之间，重门尽开。",
+    ].join("\n\n");
+    const title = "南天门值夜簿";
+    const rd = () => page.locator(".rd-frame");
+    const saveMark = async () => {
+      await button(rd(), "划线并保存").click();
+      await rd().getByText("已收入摘录本").waitFor();
+    };
+    try {
+      await page.goto(app);
+      await editor(page);
+      await page.waitForFunction(() => !!navigator.serviceWorker.controller);
+      await context.setOffline(true);
+      await page.reload();
+      await editor(page);
+      await button(page, "词云研习室").click();
+      await page
+        .getByLabel("选择作品文件")
+        .setInputFiles({
+          name: title + ".txt",
+          mimeType: "text/plain",
+          buffer: Buffer.from(text),
+        });
+      await page
+        .locator(".wc-meta")
+        .filter({ hasText: /个关键词/ })
+        .waitFor();
+      await page
+        .locator(".wc-word")
+        .filter({ hasText: "案卷" })
+        .first()
+        .waitFor();
+      await capture(page, "reader-cloud");
+      await button(page, "阅读原文").click();
+      await rd()
+        .locator(".rd-tip")
+        .filter({ hasText: "磨刀不误砍柴工" })
+        .waitFor();
+      await rd().locator(".rd-note").waitFor({ state: "hidden" });
+      await capture(page, "reader-hints");
+      assert.ok(await rd().locator("mark.rd-word").count());
+      assert.ok(await rd().locator("mark.rd-candidate").count());
+      const first = await rd().locator(".rd-prose").textContent();
+      assert.ok(text.startsWith(first));
+      await button(rd(), "标出筛选词").click();
+      assert.equal(await rd().locator("mark.rd-word").count(), 0);
+      await button(rd().locator(".rd-bar"), "细读提示").click();
+      assert.equal(await rd().locator("mark").count(), 0);
+      assert.equal(await rd().locator(".rd-prose").textContent(), first);
+      await button(rd(), "标出筛选词").click();
+      await button(rd().locator(".rd-bar"), "细读提示").click();
+      await rd()
+        .locator(".rd-tip")
+        .filter({ hasText: "灯火阑珊处" })
+        .first()
+        .click();
+      await rd()
+        .locator(".rd-ref")
+        .filter({ hasText: "辛弃疾《青玉案·元夕》" })
+        .waitFor();
+      assert.match(
+        await rd().locator(".rd-ref").first().getAttribute("href"),
+        /^https:\/\/zh\.wikisource\.org\//,
+      );
+      assert.match(
+        await rd().locator(".rd-example a").first().getAttribute("href"),
+        /^https:\/\/github\.com\/chinese-poetry\/.+#L\d+$/,
+      );
+      await saveMark();
+      await rd().getByLabel("我的批注").fill("用四周的喧闹来衬出安静。");
+      await capture(page, "reader-source");
+      await selectQuote(page, "踟蹰");
+      assert.match(
+        await rd().locator(".rd-definition").textContent(),
+        /chí chú.*犹豫/,
+      );
+      await selectQuote(page, "傍晚");
+      await rd().locator(".rd-cites").waitFor();
+      assert.match(
+        await rd().locator(".rd-cites a").last().getAttribute("href"),
+        /^https:\/\/zh\.wiktionary\.org\//,
+      );
+      await capture(page, "reader-dictionary");
+      await selectQuote(page, quote);
+      await saveMark();
+      assert.ok(
+        !(await rd().locator(".rd-definition").textContent()).includes(
+          "「一个」",
+        ),
+      );
+      await rd().getByLabel("我的批注").fill("拿一个字和一整夜对照。");
+      await capture(page, "reader-selection");
+      await button(rd(), "词句注解").waitFor();
+      await rd().locator(".rd-tabs button", { hasText: "摘录本" }).click();
+      const csv = await download(page, rd(), "导出 CSV");
+      const table = csv.bytes.toString("utf8");
+      assert.ok(
+        table.includes(quote) &&
+          table.includes("辛弃疾") &&
+          table.includes("一整夜对照"),
+      );
+      t.diagnostic(
+        "断网导入文件和查词，开关高亮，词典、典故、跨段划线和 CSV 导出通过",
+      );
+      await button(rd(), "查找原文").click();
+      await rd().getByLabel("在本篇查找").fill("倏忽");
+      await button(rd(), "下一个").click();
+      await rd().locator(".rd-cite").filter({ hasText: "第三章" }).waitFor();
+      assert.ok(Number(await rd().getByLabel("跳转页码").inputValue()) > 1);
+      await saveMark();
+      await button(rd(), "关闭查找").click();
+      await button(rd(), "关闭阅读").click();
+      await saved(page);
+      await page.reload();
+      await editor(page);
+      await button(page, "拆书与风格库").click();
+      await button(page, "阅读原文").click();
+      await rd().locator(".rd-prose").filter({ hasText: "倏忽" }).waitFor();
+      await rd().locator(".rd-saved").first().click();
+      await rd().getByText("已收入摘录本").waitFor();
+      await button(rd(), "关闭阅读").click();
+      await page.locator(".web-backup-button").first().click();
+      const backup = await download(
+        page,
+        page.getByRole("dialog"),
+        "导出完整备份",
+      );
+      const shelf = JSON.parse(backup.bytes.toString("utf8"));
+      assert.equal(shelf.library.wordStudy.excerpts.length, 3);
+      for (const item of shelf.library.wordStudy.excerpts) {
+        assert.equal(
+          item.text,
+          text.slice(item.start, item.start + item.text.length),
+        );
+        assert.ok(item.context.includes(item.text));
+      }
+      await context.close();
+      ({ page, context } = await open(""));
+      await page.goto(app);
+      await editor(page);
+      await page.locator(".web-backup-button").click();
+      await page
+        .getByLabel("导入备份文件")
+        .setInputFiles({
+          name: backup.name,
+          mimeType: "application/json",
+          buffer: backup.bytes,
+        });
+      await page.locator(".book-item").first().waitFor();
+      await button(page, "继续创作").first().click();
+      await button(page, "拆书与风格库").click();
+      await button(page, "阅读原文").click();
+      await rd().locator(".rd-saved").first().waitFor();
+      await rd().locator(".rd-tabs button", { hasText: "摘录本" }).click();
+      await rd().getByLabel("搜索摘录").fill("一整夜");
+      await rd().locator(".rd-tip").click();
+      assert.equal(await rd().locator(".rd-note h3").textContent(), quote);
+      assert.equal(
+        await rd().getByLabel("我的批注").inputValue(),
+        "拿一个字和一整夜对照。",
+      );
+      await rd().locator(".rd-saved").first().waitFor();
+      await capture(page, "reader-restored");
+      t.diagnostic("跨页查找、记住进度、刷新及独立浏览器备份恢复后定位正确");
+      for (const width of [820, 600, 390, 360, 320, 940, 1280]) {
+        await page.setViewportSize({ width, height: 812 });
+        await page.waitForTimeout(80);
+        const fit = await rd().evaluate((root) =>
+          [
+            root,
+            ...root.querySelectorAll(
+              ".rd-body,.rd-main,.rd-info,.rd-tabs,.rd-head,.rd-bar,.rd-bottom,.rd-mobile-tabs,.rd-side,.rd-prose",
+            ),
+          ]
+            .filter((e) => e.clientWidth && e.scrollWidth > e.clientWidth + 1)
+            .map((e) => [e.className, e.clientWidth, e.scrollWidth]),
+        );
+        assert.deepEqual(
+          fit,
+          [],
+          "reader overflow at " + width + " " + JSON.stringify(fit),
+        );
+        if (width === 390) {
+          await capture(page, "reader-mobile-note");
+          await button(rd(), "收起笔记").click();
+          await capture(page, "reader-mobile");
+          await selectQuote(page, "磨刀不误砍柴工");
+          await saveMark();
+          await button(rd(), "删除划线").click();
+          await button(rd(), "确认删除划线和批注").click();
+          await rd()
+            .locator(".rd-summary")
+            .filter({ hasText: "3 条摘录" })
+            .waitFor();
+        }
+      }
+      assert.ok(!requests.some((url) => /\/api\/|[?]/.test(url)));
+      assert.deepEqual(errors, []);
+      t.diagnostic("320 至 1280 像素布局、手机划线与删除通过，无站外请求");
+    } catch (e) {
+      t.diagnostic(JSON.stringify(errors.slice(0, 5)));
+      await capture(page, "reader-failure").catch(() => {});
+      throw e;
+    }
+  },
+);
+test(
+  "官网试读直达示例，不覆盖书稿和原有选书",
+  { timeout: 52000 },
+  async (t) => {
+    const { homepage, app, open, errors } = await setup(t);
+    const { page } = await open("");
+    try {
+      await page.goto(app);
+      await editor(page);
+      await body(page).fill("保留我的书稿。");
+      await button(page, "词云研习室").click();
+      await page
+        .getByLabel("选择作品文件")
+        .setInputFiles({
+          name: "自选参考书.txt",
+          mimeType: "text/plain",
+          buffer: Buffer.from("窗前有一只仙鹤。仙鹤背上是一盏青灯。"),
+        });
+      await page.locator(".wc-word", { hasText: "仙鹤" }).first().waitFor();
+      await saved(page);
+      await page.goto(homepage);
+      await page.getByRole("link", { name: /试读天庭短篇/ }).click();
+      const reader = page.locator(".rd-frame");
+      await reader
+        .locator(".rd-column h2", { hasText: "金鸡告了我一状" })
+        .waitFor();
+      await reader.locator(".rd-tip", { hasText: "洋洋洒洒" }).click();
+      await reader.getByText("写作观察").waitFor();
+      await capture(page, "reader-demo");
+      await button(reader, "划线并保存").click();
+      await button(reader, "收藏词语").click();
+      await button(reader, "存入素材库").click();
+      const send = page.getByRole("dialog", { name: "存入素材库" });
+      assert.match(await send.getByLabel("素材内容").inputValue(), /洋洋洒洒/);
+      await send.getByRole("button", { name: "确认存入" }).click();
+      await send.waitFor({ state: "detached" });
+      await reader.getByLabel("选择阅读作品").selectOption("demo-2");
+      await reader.locator(".rd-prose").waitFor();
+      assert.equal(
+        await reader.getByLabel("选择阅读作品").inputValue(),
+        "demo-2",
+      );
+      await button(reader, "关闭阅读").click();
+      await page.locator(".wc-word", { hasText: "仙鹤" }).first().waitFor();
+      assert.equal(page.url(), app);
+      await saved(page);
+      await page.reload();
+      await editor(page);
+      assert.equal(await body(page).inputValue(), "保留我的书稿。");
+      await button(page, "词云研习室").click();
+      await page.locator(".wc-word", { hasText: "仙鹤" }).first().waitFor();
+      await button(page, "阅读原文").click();
+      await reader.locator(".rd-tabs button", { hasText: "摘录本" }).click();
+      await button(reader, "全部作品").click();
+      await reader.locator(".rd-tip", { hasText: "洋洋洒洒" }).click();
+      await reader.getByText("已收入摘录本").waitFor();
+      assert.deepEqual(errors, []);
+    } catch (e) {
+      t.diagnostic(JSON.stringify(errors.slice(0, 6)));
+      await capture(page, "reader-trial-failure").catch(() => {});
       throw e;
     }
   },

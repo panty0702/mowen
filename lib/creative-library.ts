@@ -79,7 +79,45 @@ export const EvaluationRecordSchema = z.object({
   model: z.string(),
   report: EvaluationSchema,
 });
+// A snapshot keeps the quote useful when the source is edited or removed.
+// Store reference keys only. External URLs are constructed from trusted origins.
+const ExcerptSchema = z.object({
+  id: z.string(),
+  sourceId: z.string(),
+  title: z.string(),
+  start: z.number().int().min(0),
+  text: z.string().min(1).max(1000),
+  context: z.string(),
+  location: z.string(),
+  meaning: z.string(),
+  hint: z.string(),
+  classic: z.string(),
+  examples: z
+    .array(
+      z.object({
+        file: z.string(),
+        line: z.number().int().positive(),
+        title: z.string(),
+        quote: z.string(),
+      }),
+    )
+    .max(3)
+    .default([]),
+  references: z.array(z.string().max(64)).max(8),
+  note: z.string().default(""),
+  createdAt: z.string(),
+});
+export type Excerpt = z.infer<typeof ExcerptSchema>;
 const WordStudySchema = z.object({
+  excerpts: z.array(ExcerptSchema).default([]),
+  bookmarks: z
+    .array(
+      z.object({
+        sourceId: z.string(),
+        start: z.number().int().min(0),
+      }),
+    )
+    .default([]),
   selected: z.array(z.string()).default([]),
   custom: z.array(z.string()).default([]),
   ignored: z.array(z.string()).default([]),
@@ -98,12 +136,37 @@ const WordStudySchema = z.object({
 export type WordStudy = z.infer<typeof WordStudySchema>;
 export const emptyStudy: WordStudy = WordStudySchema.parse({});
 
-export function mergeStudy(current?: WordStudy, incoming?: WordStudy) {
-  if (!current || !incoming)
-    return current ?? (incoming && { ...incoming, selected: [] });
+export function mergeStudy(
+  current?: WordStudy,
+  incoming?: WordStudy,
+  sources = new Map<string, string>(),
+): WordStudy | undefined {
+  if (!incoming) return current;
+  current ??= emptyStudy;
   const same = new Set(current.saved.map((s) => s.word));
+  const remap = (id: string) => sources.get(id) ?? id;
+  const existing = new Set(current.bookmarks.map((b) => b.sourceId));
+  const key = (entry: Excerpt) =>
+    JSON.stringify([entry.sourceId, entry.start, entry.text, entry.note]);
+  const known = new Set(current.excerpts.map(key));
   return {
     ...current,
+    bookmarks: [
+      ...current.bookmarks,
+      ...incoming.bookmarks
+        .map((b) => ({ ...b, sourceId: remap(b.sourceId) }))
+        .filter((b) => !existing.has(b.sourceId)),
+    ],
+    excerpts: [
+      ...current.excerpts,
+      ...incoming.excerpts
+        .map((e) => ({
+          ...e,
+          id: crypto.randomUUID(),
+          sourceId: remap(e.sourceId),
+        }))
+        .filter((e) => !known.has(key(e))),
+    ],
     custom: [...new Set([...current.custom, ...incoming.custom])],
     ignored: [...new Set([...current.ignored, ...incoming.ignored])],
     saved: [

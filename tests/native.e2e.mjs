@@ -75,6 +75,18 @@ try {
   // avoid actions that wait for paint or the screenshot compositor.
   await page.locator(".wc-word", { hasText: /^天庭$/ }).dispatchEvent("click");
   await button("收藏词语").dispatchEvent("click");
+  await button("阅读原文").dispatchEvent("click");
+  const reader = page.locator(".rd-frame");
+  await reader
+    .locator(".rd-tip", { hasText: "洋洋洒洒" })
+    .dispatchEvent("click");
+  await reader
+    .getByRole("button", { name: "划线并保存" })
+    .dispatchEvent("click");
+  await reader.getByText("已收入摘录本").waitFor();
+  await reader.getByLabel("我的批注").fill("篇幅和事由的反差。");
+  await button("关闭阅读").dispatchEvent("click");
+  await reader.waitFor({ state: "detached" });
   await page
     .locator("input[type=file]")
     .first()
@@ -92,8 +104,36 @@ try {
   );
   assert.equal(data.library.books.length, 2);
   assert.equal(data.library.wordStudy.saved[0].word, "天庭");
+  assert.equal(data.library.wordStudy.excerpts[0].text, "洋洋洒洒");
+  assert.equal(data.library.wordStudy.excerpts[0].note, "篇幅和事由的反差。");
   assert.deepEqual(data.novels, legacy.novels);
   console.log("Native storage, WASM, import and reload passed");
+  await page
+    .locator("input[type=file]")
+    .first()
+    .setInputFiles({
+      name: "读书.txt",
+      mimeType: "text/plain",
+      buffer: Buffer.from(
+        "傍晚，横笛吹起。人有悲欢离合，月有阴晴圆缺。仙官说道，磨刀不误砍柴工。",
+        "utf8",
+      ),
+    });
+  await page.locator(".wc-word", { hasText: "仙官" }).first().waitFor();
+  await button("阅读原文").dispatchEvent("click");
+  await reader
+    .locator(".rd-tip", { hasText: "人有悲欢离合" })
+    .first()
+    .dispatchEvent("click");
+  await reader.locator(".rd-example a", { hasText: "苏轼" }).waitFor();
+  await reader
+    .locator(".rd-prose mark", { hasText: "傍晚" })
+    .first()
+    .dispatchEvent("click");
+  await reader.locator(".rd-cites").waitFor();
+  await button("关闭阅读").dispatchEvent("click");
+  await reader.waitFor({ state: "detached" });
+  console.log("Native reading notes, dictionary and classical passages passed");
   const start = Date.now();
   const text = "天庭打卡。".repeat(600000);
   assert.equal(text.length, 3000000);

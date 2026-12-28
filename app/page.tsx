@@ -108,6 +108,7 @@ import {
 import { SettingsAssistant } from "@/components/setting-assistant";
 import { ReviewCenter } from "@/components/work-evaluation";
 import { WordCloudStudio } from "@/components/word-cloud-studio";
+import type { ReaderTarget } from "@/components/reading-desk";
 import { emptyStudy } from "@/lib/creative-library";
 type View =
   | "editor"
@@ -188,7 +189,12 @@ export default function Home() {
     status: string;
   }>({ status: "正在读取" });
   const saved = ready && lastSave.data !== data ? "正在保存" : lastSave.status;
-  const [view, setView] = useState<View>(online ? "editor" : "vocabulary");
+  const [trial] = useState(
+    () => online && typeof window !== "undefined" && location.hash === "#read",
+  );
+  const [view, setView] = useState<View>(
+    online && !trial ? "editor" : "vocabulary",
+  );
   const [problem, setProblem] = useState<{
     message: string;
     retry: boolean;
@@ -196,6 +202,9 @@ export default function Home() {
   const [retry, setRetry] = useState(0);
   const initialShelf = useRef<Workspace | null>(null);
   const [cloudSidebar, setCloudSidebar] = useState<HTMLDivElement | null>(null);
+  const [reader, setReader] = useState<ReaderTarget | undefined>(
+    trial ? { id: "demo-1", trial: true } : undefined,
+  );
   const [openedNovel, setOpenedNovel] = useState<string | null>(null);
   const [assistant, setAssistant] = useState(
     () =>
@@ -1291,6 +1300,26 @@ export default function Home() {
               <ReviewCenter key={novel.id} {...creationProps} />
             ) : view === "vocabulary" ? (
               <WordCloudStudio
+                warning={
+                  problem?.message ??
+                  (saved.includes("失败") ? saved : undefined)
+                }
+                reader={reader}
+                setReader={(target) => {
+                  if (
+                    online &&
+                    reader?.trial &&
+                    !target?.trial &&
+                    location.hash === "#read"
+                  ) {
+                    history.replaceState(
+                      history.state,
+                      "",
+                      location.pathname + location.search,
+                    );
+                  }
+                  setReader(target);
+                }}
                 library={creativeLibrary}
                 updateLibrary={updateLibrary}
                 sidebar={cloudSidebar}
@@ -1316,7 +1345,8 @@ export default function Home() {
             ) : view === "study" ? (
               <BookStyleLibrary
                 {...libraryProps}
-                studyWords={(id) => {
+                studyWords={(id, read) => {
+                  setReader(read ? { id: "book:" + id } : undefined);
                   updateLibrary((l) => ({
                     ...l,
                     wordStudy: {

@@ -28,7 +28,7 @@ import { PageTitle, Field, ReferenceChoice } from "./creation-common";
 import { AnalysisControls, useDocumentAnalysis } from "./document-analysis";
 import { SettingPreview } from "./setting-assistant";
 export type LibraryProps = {
-  studyWords?: (id: string) => void;
+  studyWords?: (id: string, read?: boolean) => void;
   library: CreativeLibrary;
   updateLibrary: (fn: (current: CreativeLibrary) => CreativeLibrary) => void;
   connection: Connection;
@@ -192,15 +192,25 @@ function BookAnalysis({
       <div className="inline-heading">
         <h2>{book.title}</h2>
         {props.studyWords && (
-          <button
-            className="button secondary"
-            style={{ marginLeft: "auto" }}
-            disabled={task.busy}
-            onClick={() => props.studyWords?.(book.id)}
-          >
-            <Cloud size={15} />
-            查看词云
-          </button>
+          <>
+            <button
+              className="button secondary"
+              style={{ marginLeft: "auto" }}
+              disabled={task.busy}
+              onClick={() => props.studyWords?.(book.id, true)}
+            >
+              <BookOpen size={15} />
+              阅读原文
+            </button>
+            <button
+              className="button secondary"
+              disabled={task.busy}
+              onClick={() => props.studyWords?.(book.id)}
+            >
+              <Cloud size={15} />
+              查看词云
+            </button>
+          </>
         )}
         <button
           title="移除书籍原文"
@@ -214,7 +224,7 @@ function BookAnalysis({
       </div>
       {deleting && (
         <div className="context-strip">
-          <span>移除原文和分段笔记？已保存的风格仍会保留。</span>
+          <span>移除原文和分段笔记？已保存的风格和划线摘录仍会保留。</span>
           <button
             className="button secondary"
             onClick={() =>

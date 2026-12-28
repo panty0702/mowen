@@ -35,6 +35,8 @@ const notices = [
   ["jieba-wasm", "node_modules/jieba-wasm/LICENSE"],
   ["jieba-rs", "vendor/jieba-rs.LICENSE"],
   ["jieba", "vendor/jieba.LICENSE"],
+  ["阅读词典 / Chinese Wiktionary contributors", "vendor/reading-zh.md"],
+  ["中华古诗词数据库 / chinese-poetry", "vendor/chinese-poetry.LICENSE"],
   ["react-remove-scroll-bar", "vendor/react-remove-scroll-bar.LICENSE"],
   ["Tailwind CSS", "node_modules/tailwindcss/LICENSE"],
   ["tw-animate-css", "node_modules/tw-animate-css/LICENSE"],

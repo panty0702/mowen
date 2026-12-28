@@ -1,5 +1,7 @@
+@import "./reading.css";
 /* Local reading desk */
 .cloud-workspace,
+.rd-frame,
 .wc-dialog,
 .wc-sources {
   --wc-accent: #217663;
@@ -255,6 +257,7 @@
 }
 .wc-intro {
   margin-bottom: 24px;
+  flex-wrap: wrap;
 }
 .wc-intro h1 {
   font-size: 27px;
@@ -284,6 +287,12 @@
 }
 .wc-actions {
   gap: 10px;
+  flex-wrap: wrap;
+}
+.wc-actions .wc-read-button {
+  background: #eff7f3;
+  border-color: #cce2d7;
+  color: #196956;
 }
 .wc-button {
   border-radius: 8px;

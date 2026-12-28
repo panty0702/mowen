@@ -2,12 +2,12 @@
 
 ## 安装与升级
 
-在 [v0.2.0 发布页](https://github.com/panty0702/mowen/releases/tag/v0.2.0) 选择一个 Windows x64 文件。两种版本均已包含运行环境，无需安装 Node.js 或启动本地网页服务。
+在 [v0.3.0 发布页](https://github.com/panty0702/mowen/releases/tag/v0.3.0) 选择一个 Windows x64 文件。两种版本均已包含运行环境，无需安装 Node.js 或启动本地网页服务。
 
 | 文件 | 使用方法 |
 | --- | --- |
-| [Mowen-Setup-0.2.0-x64.exe](https://github.com/panty0702/mowen/releases/download/v0.2.0/Mowen-Setup-0.2.0-x64.exe) | 运行安装程序，按向导安装，之后从开始菜单或快捷方式启动。 |
-| [Mowen-Portable-0.2.0-x64.zip](https://github.com/panty0702/mowen/releases/download/v0.2.0/Mowen-Portable-0.2.0-x64.zip) | 解压到一个新文件夹，双击其中的 `Mowen.exe`。要移动程序请移动整个文件夹。 |
+| [Mowen-Setup-0.3.0-x64.exe](https://github.com/panty0702/mowen/releases/download/v0.3.0/Mowen-Setup-0.3.0-x64.exe) | 运行安装程序，按向导安装，之后从开始菜单或快捷方式启动。 |
+| [Mowen-Portable-0.3.0-x64.zip](https://github.com/panty0702/mowen/releases/download/v0.3.0/Mowen-Portable-0.3.0-x64.zip) | 解压到一个新文件夹，双击其中的 `Mowen.exe`。要移动程序请移动整个文件夹。 |
 
 两个版本共用当前 Windows 用户的作品目录。**免安装版只免去安装步骤，书稿不会随压缩包移动。** 换电脑时请使用 JSON 备份。当前版本需要手动更新。
 
@@ -15,14 +15,14 @@
 
 ## 校验下载文件
 
-v0.2.0 尚未进行代码签名，Windows 可能提示发行者未知。请确认下载来源，在下载目录打开 PowerShell，按实际下载的文件选择对应命令。
+v0.3.0 尚未进行代码签名，Windows 可能提示发行者未知。请确认下载来源，在下载目录打开 PowerShell，按实际下载的文件选择对应命令。
 
 ```powershell
-Get-FileHash .\Mowen-Setup-0.2.0-x64.exe -Algorithm SHA256
-Get-FileHash .\Mowen-Portable-0.2.0-x64.zip -Algorithm SHA256
+Get-FileHash .\Mowen-Setup-0.3.0-x64.exe -Algorithm SHA256
+Get-FileHash .\Mowen-Portable-0.3.0-x64.zip -Algorithm SHA256
 ```
 
-将输出与发布页的 [SHA256SUMS.txt](https://github.com/panty0702/mowen/releases/download/v0.2.0/SHA256SUMS.txt) 逐位比较，大小写不影响结果。校验值不同请勿运行。哈希值用于核对文件完整性，无法替代发行者签名。
+将输出与发布页的 [SHA256SUMS.txt](https://github.com/panty0702/mowen/releases/download/v0.3.0/SHA256SUMS.txt) 逐位比较，大小写不影响结果。校验值不同请勿运行。哈希值用于核对文件完整性，无法替代发行者签名。
 
 ## 从浏览器版迁移
 
@@ -30,7 +30,9 @@ Get-FileHash .\Mowen-Portable-0.2.0-x64.zip -Algorithm SHA256
 
 1. 在原浏览器里使用原来的访问地址打开墨文，在「我的作品 → 备份」导出完整 JSON。仅导出 TXT 会缺少设定、素材等内容。
 2. 启动桌面版，打开「我的作品 → 导入备份」。导入会创建作品副本，保留原有作品。
-3. 检查章节、人物、封面和研习收藏。按需重新配置模型密钥。浏览器版和桌面版的存储相互独立。
+3. 检查章节、人物、封面、研习收藏和摘录本。按需重新配置模型密钥。浏览器版和桌面版的存储相互独立。
+
+v0.3.0 新增[原文研读与摘录](./词云使用指南.md#在原文里找只出现一次的好词句)。可在「词云研习室」或「拆书与风格库」进入「阅读原文」。查词、典籍比对和划线在本机完成，点击文献链接才会打开外部网页。旧版不识别划线和阅读进度，请先导出完整备份，避免跨版本来回保存。
 
 ## 保存与恢复
 

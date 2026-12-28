@@ -1,0 +1,24 @@
+{
+  "commit": "b8594f81a89752241442f2ce267d6f66f96704ee",
+  "files": {
+    "唐诗三百首": "全唐诗/唐诗三百首.json",
+    "宋词三百首": "宋词/宋词三百首.json",
+    "shijing": "诗经/shijing.json",
+    "chuci": "楚辞/chuci.json",
+    "lunyu": "论语/lunyu.json",
+    "mengzi": "四书五经/mengzi.json",
+    "daxue": "四书五经/daxue.json",
+    "zhongyong": "四书五经/zhongyong.json",
+    "guwenguanzhi": "蒙学/guwenguanzhi.json",
+    "caocao": "曹操诗集/caocao.json",
+    "poetrys": "五代诗词/nantang/poetrys.json",
+    "纳兰性德诗集": "纳兰性德/纳兰性德诗集.json",
+    "qianjiashi": "蒙学/qianjiashi.json",
+    "qianziwen": "蒙学/qianziwen.json",
+    "sanzijing-traditional": "蒙学/sanzijing-traditional.json",
+    "zengguangxianwen": "蒙学/zengguangxianwen.json",
+    "zhuzijiaxun": "蒙学/zhuzijiaxun.json",
+    "shenglvqimeng": "蒙学/shenglvqimeng.json",
+    "youxueqionglin": "蒙学/youxueqionglin.json"
+  }
+}

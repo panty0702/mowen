@@ -1,9 +1,9 @@
 // The build step replaces these two placeholders. Restrict this worker to
 // known app files. Never cache the site, user exports or arbitrary requests.
 const prefix = "mowen-pages-app-v1-";
-const version = prefix + "a051f327eef26c84";
+const version = prefix + "ed93444d8a1c215a";
 const base = self.registration.scope;
-const assets = JSON.parse("[\"THIRD-PARTY-NOTICES.txt\",\"assets/index-C2J_qf5w.css\",\"assets/index-DxY22uUY.js\",\"assets/jieba_rs_wasm_bg-qi1WFSCj.wasm\",\"assets/qingshi-ferry-CkxPqr4S.webp\",\"assets/study-worker-KtHJaBeO.js\",\"covers/historical-romance.webp\",\"covers/modern-romance.webp\",\"covers/mystery.webp\",\"covers/pastoral.webp\",\"covers/post-apocalypse.webp\",\"covers/scifi.webp\",\"covers/xianxia.webp\",\"covers/xuanhuan.webp\",\"favicon.svg\",\"index.html\"]").map(
+const assets = JSON.parse("[\"THIRD-PARTY-NOTICES.txt\",\"assets/index-D2jxe76p.js\",\"assets/index-DNVhqAy_.css\",\"assets/jieba_rs_wasm_bg-qi1WFSCj.wasm\",\"assets/qingshi-ferry-CkxPqr4S.webp\",\"assets/reading-passages-jfp8MJtE.bin\",\"assets/reading-worker-BMqA50kN.js\",\"assets/reading-zh-Cn-GpT38.bin\",\"assets/study-worker-KtHJaBeO.js\",\"covers/historical-romance.webp\",\"covers/modern-romance.webp\",\"covers/mystery.webp\",\"covers/pastoral.webp\",\"covers/post-apocalypse.webp\",\"covers/scifi.webp\",\"covers/xianxia.webp\",\"covers/xuanhuan.webp\",\"favicon.svg\",\"index.html\"]").map(
   (item) => new URL(item, base).href,
 );
 const index = new URL("index.html", base).href;

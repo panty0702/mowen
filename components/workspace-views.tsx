@@ -109,6 +109,12 @@ export function ImportBackup({
             styleIds.get(copy.project.activeStyleId) || "";
         return copy;
       });
+      const sources = new Map<string, string>();
+      for (const [before, after] of bookIds)
+        sources.set("book:" + before, "book:" + after);
+      imported.novels.forEach((n, i) =>
+        sources.set("draft:" + n.id, "draft:" + novels[i].id),
+      );
       const activeIndex = online
         ? Math.max(
             0,
@@ -126,7 +132,11 @@ export function ImportBackup({
       setData((d) => ({
         ...d,
         library: {
-          wordStudy: mergeStudy(library(d).wordStudy, incoming.wordStudy),
+          wordStudy: mergeStudy(
+            library(d).wordStudy,
+            incoming.wordStudy,
+            sources,
+          ),
           recipes: [
             ...library(d).recipes,
             ...incoming.recipes.map((r) => ({ ...r, id: crypto.randomUUID() })),

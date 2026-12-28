@@ -21,6 +21,8 @@ export type Quotes = Map<string, { title: string; text: string }>;
 type Sort = "score" | "count" | "documents";
 const PAGE = 12;
 export function WordTable({
+  filter,
+  setFilter,
   terms,
   quotes,
   total,
@@ -31,6 +33,8 @@ export function WordTable({
   saved,
   selected,
 }: {
+  filter: string;
+  setFilter: (value: string) => void;
   terms: Term[];
   quotes: Quotes;
   total: number;
@@ -41,7 +45,6 @@ export function WordTable({
   saved: Set<string>;
   selected?: string;
 }) {
-  const [filter, setFilter] = useState("");
   const [sort, setSort] = useState<Sort>("score");
   const [desc, setDesc] = useState(true);
   const [page, setPage] = useState(0);

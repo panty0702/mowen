@@ -8,6 +8,7 @@
 *.docx binary
 *.woff2 binary
 *.wasm binary
+*.bin binary
 docs/app/assets/*.js binary
 docs/app/assets/*.css binary
 docs/app/** linguist-generated=true

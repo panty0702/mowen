@@ -2,9 +2,9 @@
 
 **给中文长篇小说作者的本地创作工作台。** 在同一本书里梳理大纲、追踪伏笔、写章节，也能把读到的好词放回原句，写成自己的练习。
 
-[在线使用](https://panty0702.github.io/mowen/app/) · [项目主页](https://panty0702.github.io/mowen/) · [下载 Windows 安装版](https://github.com/panty0702/mowen/releases/download/v0.2.0/Mowen-Setup-0.2.0-x64.exe) · [下载免安装版](https://github.com/panty0702/mowen/releases/download/v0.2.0/Mowen-Portable-0.2.0-x64.zip) · [版本与校验值](https://github.com/panty0702/mowen/releases/tag/v0.2.0) · [反馈问题](https://github.com/panty0702/mowen/issues)
+[在线使用](https://panty0702.github.io/mowen/app/) · [项目主页](https://panty0702.github.io/mowen/) · [下载 Windows 安装版](https://github.com/panty0702/mowen/releases/download/v0.3.0/Mowen-Setup-0.3.0-x64.exe) · [下载免安装版](https://github.com/panty0702/mowen/releases/download/v0.3.0/Mowen-Portable-0.3.0-x64.zip) · [版本与校验值](https://github.com/panty0702/mowen/releases/tag/v0.3.0) · [反馈问题](https://github.com/panty0702/mowen/issues)
 
-**网页版 · Windows x64 v0.2.0 公开测试版 · MIT**
+**网页版 · Windows x64 v0.3.0 公开测试版 · MIT**
 
 无需注册。网页版打开就是空白第一章，写作、设定、素材与词云都在浏览器本地处理。桌面版可另行配置写作、审稿与封面模型。
 
@@ -29,12 +29,13 @@
 
 ## 已经能做什么
 
-| 模块 | v0.2.0 已实现 |
+| 模块 | v0.3.0 已实现 |
 | --- | --- |
 | 书架与进度 | 管理多本小说，设定题材、平台、目标字数，查看当日净增和进度。可上传封面或使用 [8 款内置插画](./COVER-PRESETS.md)。 |
 | 大纲与设定 | 全书大纲、分卷、章纲和单章写作卡。人物档案、关系图、世界观、规则、时间线和关联章节的伏笔。 |
 | 章节与版本 | 写作、选区修改、章节与大纲版本预览和恢复。按书记录视角、人物声音、节奏和避免表达。 |
 | 词云研习室 | 本地中文分词，多篇合并，按词性、频次、覆盖篇数筛查。支持专有词和忽略词，查看例句、出处和同句搭配，导出 PNG 与 CSV。 |
+| [原文研读](https://panty0702.github.io/mowen/app/#read) | 在正文一键标出筛选词、收藏或细读候选。跨段选词摘句，自动查本地词典、比对典籍，记录书名、章节、段落和上下文。支持改批注、跳回原句、导出摘录 CSV。 |
 | 收藏与素材 | 给词语写笔记和练习，把练习存入指定小说的素材库，再手动插入当前章节。灵感笔记支持标签和文件导入。 |
 | 投稿与连载 | 选章、预览、复制或导出稿件，提供番茄、起点／阅文、七猫等入口。记录更新计划、编辑反馈和手填的连载数据。 |
 | 备份与迁移 | 正文 TXT、完整作品库 JSON、导入为副本。桌面版另有定期快照、上一版留存和损坏恢复。 |
@@ -57,6 +58,7 @@
 | --- | --- | --- |
 | 桌面发行 | 仅提供未签名的 Windows x64 版本，需要手动更新 | 代码签名、安装与升级回归测试、自动更新，评估 macOS / Linux 打包 |
 | 词汇研习 | 自动分词会误切人名和自造词，扫描件需先转文字 | 改善专名识别、扩充可编辑词典和跨作品对比 |
+| 阅读注解 | 离线简释只覆盖部分义项，文献比对可能漏掉异文和化用，不能判定最早出处 | 扩充可靠用例和近义词辨析，支持自建释义与来源 |
 | 长篇一致性 | 生成时只引用有限的前文摘要，不能保证设定一致 | 加强跨章检索、冲突提示和原文定位 |
 | 多端使用 | 本地单人使用，桌面与浏览器靠备份迁移 | 研究加密备份、跨设备同步与冲突处理 |
 | 投稿平台 | 目前由作者前往平台提交，手动维护数据 | 获得平台接口授权后，再接入发布和数据回读 |
@@ -114,6 +116,8 @@ npm run test:online
 
 欢迎提交 [Issue](https://github.com/panty0702/mowen/issues) 或 Pull Request。报告问题时请附上版本、系统、复现步骤和预期结果。可以用内置示例复现，请勿提交个人书稿、备份或密钥。
 
-项目采用 [MIT 许可证](./LICENSE)。第三方组件、词典及运行时保留各自的许可，桌面包附带 `resources/THIRD-PARTY-NOTICES.txt`、Electron 与 Chromium 许可。用户导入或创作的作品不随软件开源。
+墨文代码按 [MIT](./LICENSE) 开源。第三方组件、词典及运行时保留各自的许可，桌面包附带 `resources/THIRD-PARTY-NOTICES.txt`、Electron 与 Chromium 许可。用户导入或创作的作品不随软件开源。
+
+独立的[离线词典数据](./vendor/reading-zh.md)包含中文维基词典贡献者的简释和拼音，选取并转换后按 [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/) 共享。典籍比对数据选自 [chinese-poetry](https://github.com/chinese-poetry/chinese-poetry) 的古典原文，见[来源清单](./lib/reading-sources.json)和 [MIT 许可](./vendor/chinese-poetry.LICENSE)。普通构建直接使用仓库内的数据文件。
 
 主页使用自带的「青石渡」山水插画和内置示例的界面截图。题字用 [Ma Shan Zheng](https://github.com/googlefonts/mashanzheng) 的两字子集（[SIL OFL 1.1](./docs/assets/MaShanZheng-OFL.txt)），GitHub 标志取自 [Octicons](https://github.com/primer/octicons)（[MIT](./docs/assets/Octicons-LICENSE.txt)）。

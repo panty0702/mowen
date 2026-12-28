@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import {
+  BookOpenText,
   Bookmark,
   Check,
   ChevronDown,
@@ -29,6 +30,7 @@ import { exportRows } from "@/lib/word-export";
 import { CloudGraph, type Metric, type Filter } from "./cloud-graph";
 import { Highlight, WordStudyPanel, type SavedEntry } from "./word-study";
 import { WordTable, type Quotes } from "./word-table";
+import { ReadingDesk, type ReaderTarget } from "./reading-desk";
 import {
   SourcePicker,
   SourceSelector,
@@ -44,6 +46,9 @@ import {
 } from "./ui/dialog";
 
 type Props = {
+  warning?: string;
+  reader?: ReaderTarget;
+  setReader: (target?: ReaderTarget) => void;
   sidebar: HTMLDivElement | null;
   library: CreativeLibrary;
   updateLibrary: (fn: (l: CreativeLibrary) => CreativeLibrary) => void;
@@ -133,6 +138,9 @@ function parseWords(value: string) {
 }
 
 export function WordCloudStudio({
+  warning,
+  reader,
+  setReader,
   sidebar,
   library,
   updateLibrary,
@@ -174,11 +182,13 @@ export function WordCloudStudio({
     : undefined;
   const sources = useMemo(
     () =>
-      resolveSources(
-        { demo: vocabularySamples, book, draft: drafts ?? [] },
-        study.selected,
-      ),
-    [book, drafts, study.selected],
+      reader?.trial
+        ? vocabularySamples
+        : resolveSources(
+            { demo: vocabularySamples, book, draft: drafts ?? [] },
+            study.selected,
+          ),
+    [book, drafts, study.selected, reader?.trial],
   );
   const kind = sourceKind(sources[0].id);
   const characters = useMemo(
@@ -197,6 +207,7 @@ export function WordCloudStudio({
   const [category, setCategory] = useState<Filter>("全部");
   const [limit, setLimit] = useState(60);
   const [minCount, setMinCount] = useState(1);
+  const [query, setQuery] = useState("");
   const [pick, setPick] = useState("");
   const [busy, setBusy] = useState(false);
   const [dragging, setDragging] = useState(false);
@@ -226,6 +237,7 @@ export function WordCloudStudio({
     [study.saved],
   );
   function reset() {
+    setQuery("");
     setPick("");
     setCategory("全部");
     setMinCount(1);
@@ -461,6 +473,13 @@ export function WordCloudStudio({
             </div>
           </div>
           <div className="wc-actions">
+            <button
+              className="wc-button wc-read-button"
+              onClick={() => setReader({ id: sources[0].id })}
+            >
+              <BookOpenText />
+              阅读原文
+            </button>
             <button className="wc-button" onClick={() => setPanel("saved")}>
               <Bookmark />
               我的收藏{saved.size > 0 ? " " + saved.size : ""}
@@ -551,6 +570,8 @@ export function WordCloudStudio({
         </div>
         <WordTable
           key={sources.map((s) => s.id).join(",")}
+          filter={query}
+          setFilter={setQuery}
           terms={words}
           quotes={quotes}
           total={minCount === 1 ? total : words.length}
@@ -578,6 +599,32 @@ export function WordCloudStudio({
           万字符。上传和粘贴的原文可在「拆书与风格库」管理。
         </p>
       </div>
+      {reader && (
+        <ReadingDesk
+          warning={warning}
+          key={reader.id}
+          source={sources.find((s) => s.id === reader.id) ?? sources[0]}
+          sources={sources}
+          allSources={[...book, ...draftBooks, ...vocabularySamples]}
+          initial={reader.entry}
+          study={study}
+          change={change}
+          terms={terms}
+          filtered={filtered}
+          query={query}
+          limit={limit}
+          switchTo={(next) => {
+            if (!sources.some((s) => s.id === next.id)) select([next.id]);
+            setReader({
+              ...next,
+              trial: reader.trial && next.id.startsWith("demo-"),
+            });
+          }}
+          onFavorite={toggle}
+          onSend={send}
+          close={() => setReader()}
+        />
+      )}
       <Dialog
         open={!!panel}
         onOpenChange={(v) => {
