@@ -1,0 +1,135 @@
+import { _electron as electron } from "playwright-core";
+import { mkdtemp, readFile, mkdir, writeFile } from "node:fs/promises";
+import path from "node:path";
+import assert from "node:assert/strict";
+
+const work = path.resolve("work");
+await mkdir(work, { recursive: true });
+const directory = await mkdtemp(path.join(work, "native-"));
+// A synthetic pre-0.2 library. No real user profile or key file is involved.
+const legacy = {
+  version: 1,
+  activeNovel: "old-novel",
+  activeChapter: "old-chapter",
+  goal: 3000,
+  assets: [],
+  workflows: [],
+  novels: [
+    {
+      id: "old-novel",
+      title: "旧书测试",
+      genre: "仙侠",
+      synopsis: "",
+      world: "",
+      outline: "",
+      characters: [],
+      chapters: [
+        {
+          id: "old-chapter",
+          title: "开篇",
+          content: "原有正文不能修改。",
+          outline: "",
+          status: "draft",
+        },
+      ],
+    },
+  ],
+  library: { recipes: [], books: [], styles: [], ideas: [] },
+};
+await mkdir(path.join(directory, "data"));
+await writeFile(
+  path.join(directory, "data/workspace.json"),
+  JSON.stringify(legacy),
+);
+const executablePath = path.resolve("release/win-unpacked/Mowen.exe");
+const app = await electron.launch({
+  executablePath,
+  args: ["--user-data-dir=" + directory],
+  env: { ...process.env, MOWEN_DESKTOP_TEST: "1", MOWEN_TEST_DATA: directory },
+  timeout: 20000,
+});
+let page;
+try {
+  page = await app.firstWindow({ timeout: 15000 });
+  page.setDefaultTimeout(10000);
+  page.on("pageerror", (e) => console.error(e));
+  page.on("console", (m) => {
+    if (m.type() === "error") console.error(m.text());
+  });
+  page.on("requestfailed", (r) =>
+    console.error("failed", r.url().slice(0, 100), r.failure()),
+  );
+  await page.locator(".wc-word").first().waitFor();
+  const info = await page.evaluate(() => window.mowenDesktop.info());
+  assert.equal(path.resolve(info.directory), path.join(directory, "data"));
+  const manifest = JSON.parse(await readFile("package.json", "utf8"));
+  assert.equal(info.version, manifest.version);
+  console.log(
+    "Isolated native bridge",
+    info.version,
+    info.encrypted,
+    await page.locator(".wc-meta").innerText(),
+  );
+  const button = (name) => page.getByRole("button", { name, exact: true });
+  // The test window stays hidden. Chromium may suspend animation frames, so
+  // avoid actions that wait for paint or the screenshot compositor.
+  await page.locator(".wc-word", { hasText: /^天庭$/ }).dispatchEvent("click");
+  await button("收藏词语").dispatchEvent("click");
+  await page
+    .locator("input[type=file]")
+    .first()
+    .setInputFiles([
+      "tests/fixtures/tingban.docx",
+      "tests/fixtures/taoyuan.epub",
+    ]);
+  await page.locator(".wc-word", { hasText: /^星官$/ }).waitFor();
+  await page.locator(".save-state", { hasText: "已保存到本机" }).waitFor();
+  await page.reload();
+  await page.locator(".wc-word", { hasText: /^星官$/ }).waitFor();
+  await button("我的收藏 1").waitFor();
+  const data = JSON.parse(
+    await readFile(path.join(directory, "data/workspace.json"), "utf8"),
+  );
+  assert.equal(data.library.books.length, 2);
+  assert.equal(data.library.wordStudy.saved[0].word, "天庭");
+  assert.deepEqual(data.novels, legacy.novels);
+  console.log("Native storage, WASM, import and reload passed");
+  const start = Date.now();
+  const text = "天庭打卡。".repeat(600000);
+  assert.equal(text.length, 3000000);
+  await page
+    .locator("input[type=file]")
+    .first()
+    .setInputFiles({
+      name: "长篇测试.txt",
+      mimeType: "text/plain",
+      buffer: Buffer.from(text, "utf8"),
+    });
+  await page.locator(".wc-meta", { hasText: "3,000,000" }).waitFor();
+  await page
+    .locator(".wc-word", { hasText: /^天庭$/ })
+    .waitFor({ timeout: 60000 });
+  assert.ok(
+    (
+      await page
+        .locator(".wc-word", { hasText: /^天庭$/ })
+        .getAttribute("title")
+    ).includes("600000"),
+  );
+  await page.locator(".save-state", { hasText: "已保存到本机" }).waitFor();
+  console.log(
+    "3M characters, word count verified in",
+    Date.now() - start,
+    "ms",
+  );
+} catch (e) {
+  console.error(
+    await page
+      ?.locator(".wc-meta")
+      .innerText({ timeout: 2000 })
+      .catch(() => ""),
+  );
+  throw e;
+} finally {
+  await app.close();
+}

@@ -1,0 +1,49 @@
+appId: com.mowen.desktop
+productName: Mowen
+copyright: Copyright (c) 2026 Mowen
+asar: true
+electronDist: node_modules/electron/dist
+directories:
+  output: release
+  buildResources: desktop
+files:
+  - desktop/main.cjs
+  - desktop/preload.cjs
+  - desktop/store.cjs
+  - desktop/icon.png
+  - desktop-dist/renderer/**/*
+  - desktop-dist/backend.cjs
+  - '!desktop-dist/renderer/renderer-licenses.md'
+  - LICENSE
+  - package.json
+  - '!node_modules/**/*'
+extraResources:
+  - from: desktop-dist/THIRD-PARTY-NOTICES.txt
+    to: THIRD-PARTY-NOTICES.txt
+  - from: LICENSE
+    to: LICENSE.mowen.txt
+extraMetadata:
+  name: mowen
+  main: desktop/main.cjs
+  description: Mowen AI Novel Writing Workspace
+  author: panty0702
+npmRebuild: false
+win:
+  icon: desktop/icon.ico
+  target:
+    - target: nsis
+      arch: [x64]
+  signExecutable: false
+nsis:
+  oneClick: false
+  perMachine: false
+  allowElevation: false
+  allowToChangeInstallationDirectory: true
+  createDesktopShortcut: true
+  createStartMenuShortcut: true
+  shortcutName: 墨文
+  uninstallDisplayName: 墨文 Windows 内测版
+  deleteAppDataOnUninstall: false
+  runAfterFinish: false
+artifactName: Mowen-Setup-${version}-${arch}.${ext}
+publish: null

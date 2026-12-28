@@ -1,0 +1,10 @@
+* text=auto eol=lf
+*.cmd text eol=crlf
+*.csv text eol=crlf
+*.png binary
+*.ico binary
+*.webp binary
+*.epub binary
+*.docx binary
+*.woff2 binary
+*.wasm binary
