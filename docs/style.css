@@ -545,7 +545,7 @@ figcaption {
   color: var(--deep);
 }
 .term-row span,
-#source {
+.quote-credit {
   font-size: 13px;
   color: var(--muted);
 }
@@ -559,7 +559,7 @@ mark {
   background: linear-gradient(transparent 65%, #edd0be80 65%);
   padding: 0 2px;
 }
-#source {
+.quote-credit {
   text-align: right;
 }
 .read-actions {

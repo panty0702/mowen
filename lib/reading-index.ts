@@ -141,6 +141,7 @@ export function indexBook(
 }
 
 export const reason: Record<Signal, string> = {
+  C: "辞书收录的场景词，分组由墨文 AI 预写",
   "": "离线词典收录",
   Q: "有关联的典籍原文可查",
   I: "词典或研读笔记收录的熟语",
@@ -157,6 +158,7 @@ export function readingPicks(
 ) {
   const muted = new Set(ignored);
   const priority: Record<Signal, number> = {
+    C: 5,
     Q: 10,
     P: 9,
     I: 7,

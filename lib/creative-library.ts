@@ -151,7 +151,44 @@ const ExcerptSchema = z.object({
   createdAt: z.string(),
 });
 export type Excerpt = z.infer<typeof ExcerptSchema>;
+const SavedWordSchema = z.object({
+  word: z.string(),
+  category: z.string(),
+  example: z.string(),
+  title: z.string(),
+  note: z.string().default(""),
+  sourceId: z.string().optional(),
+  start: z.number().int().nonnegative().optional(),
+  origin: z
+    .enum(["reference", "manuscript", "sample", "dictionary", "ai", "reader"])
+    .optional(),
+  dictionary: SourceRow.optional(),
+  location: z.string().optional(),
+  actual: z.string().optional(),
+  sceneLine: z.number().int().positive().optional(),
+});
+export type SavedWord = z.infer<typeof SavedWordSchema>;
+const LearningCardSchema = z.object({
+  word: z.string().min(1).max(256),
+  level: z.union([z.literal(0), z.literal(1), z.literal(2)]).default(0),
+  added: z.string().max(48),
+  material: SavedWordSchema.optional(),
+  firstUse: z.string().max(48).optional(),
+  draft: z.string().max(6000).optional(),
+  labels: z.array(z.string().min(1).max(32)).default([]),
+  exercises: z
+    .array(
+      z.object({
+        id: z.string().min(1).max(100),
+        text: z.string().min(1).max(6000),
+        date: z.string().max(48),
+      }),
+    )
+    .default([]),
+});
+export type LearningCard = z.infer<typeof LearningCardSchema>;
 const WordStudySchema = z.object({
+  learning: z.array(LearningCardSchema).default([]),
   excerpts: z.array(ExcerptSchema).default([]),
   bookmarks: z
     .array(
@@ -164,17 +201,7 @@ const WordStudySchema = z.object({
   selected: z.array(z.string()).default([]),
   custom: z.array(z.string()).default([]),
   ignored: z.array(z.string()).default([]),
-  saved: z
-    .array(
-      z.object({
-        word: z.string(),
-        category: z.string(),
-        example: z.string(),
-        title: z.string(),
-        note: z.string().default(""),
-      }),
-    )
-    .default([]),
+  saved: z.array(SavedWordSchema).default([]),
 });
 export type WordStudy = z.infer<typeof WordStudySchema>;
 export const emptyStudy: WordStudy = WordStudySchema.parse({});
@@ -192,8 +219,47 @@ export function mergeStudy(
   const key = (entry: Excerpt) =>
     JSON.stringify([entry.sourceId, entry.start, entry.text, entry.note]);
   const known = new Set(current.excerpts.map(key));
+  const cards = new Map<string, LearningCard>();
+  const mapSaved = (s: SavedWord) =>
+    s.sourceId ? { ...s, sourceId: remap(s.sourceId) } : s;
+  const added = (incoming.learning ?? []).map((c) =>
+    c.material ? { ...c, material: mapSaved(c.material) } : c,
+  );
+  for (const c of [...(current.learning ?? []), ...added]) {
+    const other = cards.get(c.word);
+    if (!other) {
+      cards.set(c.word, c);
+      continue;
+    }
+    const exercises = [...other.exercises];
+    for (const ex of c.exercises) {
+      if (
+        exercises.some(
+          (item) =>
+            (item.id === ex.id || item.date === ex.date) &&
+            item.text === ex.text,
+        )
+      )
+        continue;
+      exercises.push(
+        exercises.some((item) => item.id === ex.id)
+          ? { ...ex, id: crypto.randomUUID() }
+          : ex,
+      );
+    }
+    cards.set(c.word, {
+      ...other,
+      material: other.material ?? c.material,
+      draft: other.draft || c.draft,
+      level: other.level > c.level ? other.level : c.level,
+      labels: [...new Set([...other.labels, ...c.labels])],
+      exercises,
+      firstUse: [other.firstUse, c.firstUse].filter(Boolean).sort()[0],
+    });
+  }
   return {
     ...current,
+    learning: [...cards.values()],
     bookmarks: [
       ...current.bookmarks,
       ...incoming.bookmarks
@@ -214,7 +280,7 @@ export function mergeStudy(
     ignored: [...new Set([...current.ignored, ...incoming.ignored])],
     saved: [
       ...current.saved,
-      ...incoming.saved.filter((s) => !same.has(s.word)),
+      ...incoming.saved.filter((s) => !same.has(s.word)).map(mapSaved),
     ],
   };
 }

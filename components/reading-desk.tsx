@@ -36,14 +36,19 @@ import {
 import { ReadingPage } from "./reading-page";
 import { ExcerptList, ReadingComment, ReadingHints } from "./reading-notes";
 import type { SavedEntry } from "./word-study";
+import type { LabTarget } from "@/lib/word-scenes";
 
 export type ReaderTarget = {
   id: string;
+  span?: Snippet;
   entry?: Excerpt;
   trial?: boolean;
   dictionary?: boolean;
 };
 type Props = {
+  span?: Snippet;
+  onLab: (target: LabTarget) => void;
+  labBack?: () => void;
   warning?: string;
   source: SourceText;
   sources: SourceText[];
@@ -65,6 +70,9 @@ const panels = ["细读提示", "词句注解", "查辞书", "摘录本"] as con
 type Pane = (typeof panels)[number];
 
 export function ReadingDesk({
+  span,
+  onLab,
+  labBack,
   warning,
   source,
   sources,
@@ -94,13 +102,15 @@ export function ReadingDesk({
     () => anchored(text, study.excerpts, id),
     [text, study.excerpts, id],
   );
+  const anchorSpan =
+    span && text.startsWith(span.text, span.start) ? span : undefined;
   const savedAt = initial
     ? (local.find((m) => m.item.id === initial.id)?.start ?? -1)
-    : -1;
+    : (anchorSpan?.start ?? -1);
   const [focus, setFocus] = useState<Snippet | undefined>(() =>
     savedAt >= 0 && initial
       ? { start: savedAt, text: initial.text }
-      : undefined,
+      : anchorSpan,
   );
   const [activeId, setActiveId] = useState(initial?.id);
   const [page, setPage] = useState(() =>
@@ -124,9 +134,9 @@ export function ReadingDesk({
   const [keywords, setKeywords] = useState(true);
   const [clues, setClues] = useState(true);
   const [pane, setPane] = useState<Pane>(
-    dictionary ? "查辞书" : initial ? "词句注解" : "细读提示",
+    dictionary ? "查辞书" : initial || anchorSpan ? "词句注解" : "细读提示",
   );
-  const [reveal, setReveal] = useState(!!(initial || dictionary));
+  const [reveal, setReveal] = useState(!!(initial || dictionary || anchorSpan));
   const info = useRef<HTMLDivElement>(null);
   const [find, setFind] = useState("");
   const [searching, setSearching] = useState(false);
@@ -286,6 +296,15 @@ export function ReadingDesk({
       title: shown.title,
       category: "阅读摘录",
       example: shown.context,
+      sourceId: shown.sourceId,
+      start: shown.start,
+      location: shown.location,
+      dictionary: lookup?.entries.find((e) => !e.contained)?.source,
+      origin: shown.sourceId.startsWith("demo-")
+        ? ("sample" as const)
+        : shown.sourceId.startsWith("draft:")
+          ? ("manuscript" as const)
+          : ("reference" as const),
       note,
     };
     if (asNote)
@@ -352,7 +371,13 @@ export function ReadingDesk({
         <header className="rd-head">
           <div className="rd-brand">
             <BookOpen size={19} />
-            <strong>原文研读</strong>
+            {labBack ? (
+              <button className="rd-lab-back" onClick={labBack}>
+                返回研习
+              </button>
+            ) : (
+              <strong>原文研读</strong>
+            )}
           </div>
           {sources.length > 1 ? (
             <label className="rd-picker">
@@ -608,6 +633,35 @@ export function ReadingDesk({
               </button>
             </div>
             <div className="rd-info" ref={info}>
+              {((pane === "词句注解" && shown) ||
+                (pane === "查辞书" && dictionaryWord)) && (
+                <button
+                  className="rd-open-lab"
+                  onClick={() => {
+                    const word =
+                      pane === "查辞书" ? dictionaryWord : (shown?.text ?? "");
+                    onLab({
+                      tab: "reverse",
+                      query: word.slice(0, 120),
+                      word: word.length <= 64 ? word : undefined,
+                      trial: id.startsWith("demo-"),
+                      anchor:
+                        pane === "词句注解" && focus && focus.text === word
+                          ? { sourceId: id, ...focus }
+                          : undefined,
+                      scope: !id.startsWith("draft:")
+                        ? { books: [id], general: "", novel: "" }
+                        : undefined,
+                    });
+                  }}
+                >
+                  <NotebookTabs size={15} />
+                  用词研习 · 比用法、练一句
+                </button>
+              )}
+              {id.startsWith("demo-") && pane !== "查辞书" && (
+                <small className="rd-origin-demo">墨文示例原文 · AI 预写</small>
+              )}
               {pane === "细读提示" && (
                 <ReadingHints
                   picks={picks}

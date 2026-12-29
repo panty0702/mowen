@@ -44,7 +44,7 @@ export function ReadingHints({
   const [limit, setLimit] = useState(40);
   const filters = [
     ["", "全部"],
-    ["LR", "用词"],
+    ["LRC", "用词"],
     ["IPQ", "熟语与典故"],
     ["FS", "其他线索"],
   ];
@@ -367,7 +367,8 @@ export function ReadingComment({
       <section>
         <h4>书中位置</h4>
         <p className="rd-cite">
-          《{entry.title}》 · {location ?? entry.location}
+          {entry.sourceId.startsWith("demo-") && "墨文示例 · AI 预写 · "}《
+          {entry.title}》 · {location ?? entry.location}
         </p>
         <blockquote>{entry.context}</blockquote>
       </section>
@@ -483,7 +484,9 @@ export function ExcerptList({
               </span>
             )}
             <small>
-              <BookOpen size={13} />《{e.title}》 · {e.location}
+              <BookOpen size={13} />
+              {e.sourceId.startsWith("demo-") && "AI 预写示例 · "}《{e.title}》
+              · {e.location}
             </small>
           </button>
         ))}

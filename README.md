@@ -2,13 +2,17 @@
 
 **给中文长篇小说作者的本地创作工作台。** 在同一本书里梳理大纲、追踪伏笔、写章节，也能把读到的好词放回原句，写成自己的练习。
 
-[在线使用](https://panty0702.github.io/mowen/app/) · [项目主页](https://panty0702.github.io/mowen/) · [下载 Windows 安装版](https://github.com/panty0702/mowen/releases/download/v0.4.0/Mowen-Setup-0.4.0-x64.exe) · [下载免安装版](https://github.com/panty0702/mowen/releases/download/v0.4.0/Mowen-Portable-0.4.0-x64.zip) · [版本与校验值](https://github.com/panty0702/mowen/releases/tag/v0.4.0) · [反馈问题](https://github.com/panty0702/mowen/issues)
+[在线使用](https://panty0702.github.io/mowen/app/) · [项目主页](https://panty0702.github.io/mowen/) · [下载 Windows 安装版](https://github.com/panty0702/mowen/releases/download/v0.5.0/Mowen-Setup-0.5.0-x64.exe) · [下载免安装版](https://github.com/panty0702/mowen/releases/download/v0.5.0/Mowen-Portable-0.5.0-x64.zip) · [版本与校验值](https://github.com/panty0702/mowen/releases/tag/v0.5.0) · [反馈问题](https://github.com/panty0702/mowen/issues)
 
-**网页版 · Windows x64 v0.4.0 公开测试版 · MIT**
+**网页版 · Windows x64 v0.5.0 公开测试版 · MIT**
 
 无需注册。网页版打开就是空白第一章，写作、设定、素材与词云都在浏览器本地处理。桌面版可另行配置写作、审稿与封面模型。
 
-**试用新功能**　[查「一毛不拔」](https://panty0702.github.io/mowen/app/#dictionary)，展开「典故出处」读《孟子》的引文，再点「近义辨析」比较它与「愛財如命」的用法。也可以[试读天庭职场短篇](https://panty0702.github.io/mowen/app/#read)，选中「洋洋洒洒」对照原句做笔记。
+**从想法找到一个词**　打开[用词研习](https://panty0702.github.io/mowen/app/#words)，输入「偷偷看一眼」，选「觑」。看辞书原词和单独标注的 AI 例句，再点「练一句」。已有参考书时，点右上角选择范围，在「用词对比」展开词云，点词就能回到书中。
+
+![用反向词典查找想反驳却说不出话的表达，原表位置与 AI 预写例句分开显示](./示例/反向词典.png)
+
+**读原文查出处**　[查「一毛不拔」](https://panty0702.github.io/mowen/app/#dictionary)，展开「典故出处」读《孟子》的引文，再点「近义辨析」比较它与「愛財如命」的用法。也可以[试读天庭职场短篇](https://panty0702.github.io/mowen/app/#read)，选中「洋洋洒洒」对照原句做笔记。
 
 ## 在浏览器里开始写
 
@@ -31,12 +35,17 @@
 
 ## 已经能做什么
 
-| 模块 | v0.4.0 已实现 |
+| 模块 | v0.5.0 已实现 |
 | --- | --- |
 | 书架与进度 | 管理多本小说，设定题材、平台、目标字数，查看当日净增和进度。可上传封面或使用 [8 款内置插画](./COVER-PRESETS.md)。 |
 | 大纲与设定 | 全书大纲、分卷、章纲和单章写作卡。人物档案、关系图、世界观、规则、时间线和关联章节的伏笔。 |
 | 章节与版本 | 写作、选区修改、章节与大纲版本预览和恢复。按书记录视角、人物声音、节奏和避免表达。 |
 | 词云研习室 | 本地中文分词，多篇合并，按词性、频次、覆盖篇数筛查。支持专有词和忽略词，查看例句、出处和同句搭配，导出 PNG 与 CSV。 |
+| [反向词典](https://panty0702.github.io/mowen/app/#words) | 用动作、情绪或画面找词。按本机线索和辞书释义或近义栏检索，可回查原表。 |
+| [用词对比](./词云使用指南.md#用词对比) | 对照参考书、小说正文和结巴词表或另一本自选书。筛选正文少用、多篇出现等词语，导出对比词云和表格。 |
+| 场景词库 | 12 个场景、174 个有辞书定位的词。内置分类、线索和练习句标明 AI 预写，支持自建多个场景。 |
+| 精彩搭配 | 从原文筛选动作、动宾、修饰语、熟语与化用、双关、前后呼应和古今反差。成对线索可分别定位。 |
+| [仿写本](./词云使用指南.md#仿写本) | 词云收藏与研习相通。四步进度、遮词自测、保存草稿和多次练习。正文用词按字面核对，从编辑器打开可预览后替换或插入。 |
 | [原文研读](https://panty0702.github.io/mowen/app/#read) | 在正文一键标出筛选词、收藏或细读候选。跨段选词摘句，自动查本地词典、比对典籍，记录书名、章节、段落和上下文。支持改批注、跳回原句、导出摘录 CSV。 |
 | [查辞书](https://panty0702.github.io/mowen/app/#dictionary) | 四部教育部辞书共 219,295 行，含重收、多音和异体。按简体或繁体查询，保留官方原词、原音和所有栏位。查看版本、工作表行号、来源和许可。 |
 | [分层注解](./词云使用指南.md#看懂注解里的证据) | 辞书原文、典故出处、历代用例、近义辨析、语境分析、写作启发和个人批注。社区简释、AI 预写和本地规则分别标记。两端可选用本机 GGUF 模型，先预览再保存。 |
@@ -46,7 +55,7 @@
 
 ### 离线阅读与本机模型
 
-阅读、查词和批注无需 API Key 或模型。网页第一次联网需缓存约 53 MB 的应用资源，Windows 包内已附辞书。要解读一处新句子，先划线并保存，在「AI 解读」中选取支持中文的 GGUF 对话模型。模型文件单独准备，不随程序或备份分发。墨文在本机用选文和原句推理，接受后再保存结果、模型标识、时间和提示词版本。小模型可能误解反讽、典故或多义词。
+阅读、查词和批注无需 API Key 或模型。网页第一次联网需缓存约 55 MB 的应用资源，Windows 包内已附辞书。要解读一处新句子，先划线并保存，在「AI 解读」中选取支持中文的 GGUF 对话模型。模型文件单独准备，不随程序或备份分发。墨文在本机用选文和原句推理，接受后再保存结果、模型标识、时间和提示词版本。小模型可能误解反讽、典故或多义词。
 
 ### 桌面版或本地开发版自行接入在线模型后
 
@@ -65,7 +74,8 @@
 | 方向 | 目前的限制 | 下一步 |
 | --- | --- | --- |
 | 桌面发行 | 仅提供未签名的 Windows x64 版本，需要手动更新 | 代码签名、安装与升级回归测试、自动更新，评估 macOS / Linux 打包 |
-| 词汇研习 | 自动分词会误切人名和自造词，扫描件需先转文字 | 改善专名识别、扩充可编辑词典和跨作品对比 |
+| 词汇研习 | 自动分词会误切人名和自造词。反查只按词形与线索召回，多义词、双关和仿写仍需自己核对 | 改善语义检索、专名识别与搭配筛选，增加分题材基准和间隔复习 |
+| 文本导入 | 扫描件需先转文字 | 研究本地 OCR 和校对流程 |
 | 阅读注解 | 地区音义可能有别，简繁字形对应有歧义。文献比对可能漏掉异文和化用，不能判定最早出处。低内存设备不适合运行大模型 | 增补已获授权的大陆辞书与古籍校本，支持自建释义、引用版本对读和异文检索 |
 | 长篇一致性 | 生成时只引用有限的前文摘要，不能保证设定一致 | 加强跨章检索、冲突提示和原文定位 |
 | 多端使用 | 本地单人使用，桌面与浏览器靠备份迁移 | 研究加密备份、跨设备同步与冲突处理 |
@@ -129,5 +139,7 @@ npm run test:online
 教育部《重編國語辭典修訂本》《國語辭典簡編本》《國語小字典》和《成語典》来自[教育部國語辭典公眾授權網](https://language.moe.gov.tw/001/Upload/Files/site_content/M0001/respub/index.html)，使用 [CC BY-ND 3.0 TW](https://creativecommons.org/licenses/by-nd/3.0/tw/legalcode.zh-hant)。原条目不得改写或转成简体。保留[完整署名、版本与使用说明](./vendor/moe/NOTICE.md)及四份原始 PDF。检索使用独立字形索引。复核离线数据可用 [打包脚本](./scripts/build-reading-moe.py) 和[逐格校验脚本](./scripts/verify-reading-moe.py)。
 
 独立的[离线词典数据](./vendor/reading-zh.md)包含中文维基词典贡献者的简释和拼音，选取并转换后按 [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/) 共享。典籍比对数据选自 [chinese-poetry](https://github.com/chinese-poetry/chinese-poetry) 的古典原文，见[来源清单](./lib/reading-sources.json)和 [MIT 许可](./vendor/chinese-poetry.LICENSE)。普通构建直接使用仓库内的数据文件。
+
+用词对比保留了 [jieba 原词表及 MIT 许可信息](./vendor/jieba-frequency.md)。数字是分词词典权重，不能直接换算成语言使用频率。可运行 `node scripts/prepare-frequency.mjs` 离线核验。墨文的[场景词、线索与练习句](./lib/word-scenes.json)和演示短篇均为 AI 辅助预写，按行可查。辞书、原句和个人练习分开呈现。
 
 主页使用自带的「青石渡」山水插画和内置示例的界面截图。题字用 [Ma Shan Zheng](https://github.com/googlefonts/mashanzheng) 的两字子集（[SIL OFL 1.1](./docs/assets/MaShanZheng-OFL.txt)），GitHub 标志取自 [Octicons](https://github.com/primer/octicons)（[MIT](./docs/assets/Octicons-LICENSE.txt)）。

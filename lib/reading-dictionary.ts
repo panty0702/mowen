@@ -12,6 +12,7 @@ import {
 import type { ReadingHit } from "./reading-index";
 import { scanWords, wordIndex } from "./reading-index";
 import type { PassageGroup } from "./reading-passages";
+import { sceneWordList, sceneMatch, simple } from "./word-scenes";
 
 type Tag = "I" | "R" | "P";
 type Metadata = {
@@ -81,11 +82,7 @@ export async function openDictionary(book: BookKey, buffer: ArrayBuffer) {
   if (positions.at(-1) !== bytes.length) throw Error("辞书分块不完整");
   let recent = -1,
     block: string[][] = [];
-  function read(
-    row: number,
-    term: string,
-    contained: boolean,
-  ): DictionaryEntry {
+  function cellsAt(row: number) {
     const index = row - 2;
     const number = Math.floor(index / meta.block);
     if (number !== recent) {
@@ -96,6 +93,15 @@ export async function openDictionary(book: BookKey, buffer: ArrayBuffer) {
     const head = meta.titles[index];
     if (cells?.length !== meta.headers.length || cells[meta.head] !== head)
       throw Error("词条位置不符");
+    return cells;
+  }
+  function read(
+    row: number,
+    term: string,
+    contained: boolean,
+  ): DictionaryEntry {
+    const cells = cellsAt(row);
+    const head = meta.titles[row - 2];
     return {
       source: { book, version: meta.version, row, head, term },
       contained,
@@ -104,9 +110,9 @@ export async function openDictionary(book: BookKey, buffer: ArrayBuffer) {
       ),
     };
   }
-  return { book, meta, read };
+  return { book, meta, read, cellsAt };
 }
-type Edition = Awaited<ReturnType<typeof openDictionary>>;
+export type Edition = Awaited<ReturnType<typeof openDictionary>>;
 const strength = { I: 3, P: 4, R: 1 };
 const isSingle = (s: string) => [...s].length === 1;
 export function createDictionary(
@@ -149,6 +155,19 @@ export function createDictionary(
       compatible(term, editions[id % 8].meta.titles[Math.floor(id / 8) - 2]),
     );
   }
+  function exact(term: string) {
+    const id = rowsFor(fold(term), term)[0];
+    if (id === undefined) return;
+    const edition = editions[id % 8];
+    const row = Math.floor(id / 8);
+    return {
+      book: edition.book,
+      version: edition.meta.version,
+      row,
+      head: edition.meta.titles[row - 2],
+      term,
+    };
+  }
   function discover(text: string, hits: ReadingHit[]) {
     const found = new Map(hits.map((h) => [h.word, h]));
     const counted = new Set<string>();
@@ -174,6 +193,26 @@ export function createDictionary(
         if (!old.kind || old.kind === "F" || (kind !== "R" && old.kind !== "Q"))
           old.kind = kind;
       }
+    });
+    const normalized = simple(text);
+    scanWords(normalized, wordIndex(sceneWordList), (key, start) => {
+      if (!sceneMatch(normalized, start, key)) return;
+      const word = text.slice(start, start + key.length);
+      const old = found.get(word);
+      if (old?.kind === "C") {
+        old.count++;
+        return;
+      }
+      if (old?.kind && old.kind !== "F" && old.kind !== "R") return;
+      if (!exact(word)) return;
+      found.set(word, {
+        ...old,
+        word,
+        start,
+        count: 1,
+        kind: "C",
+        meaning: old?.meaning ?? "",
+      });
     });
     return [...found.values()];
   }
@@ -268,5 +307,6 @@ export function createDictionary(
     }
     return { entries, examples: examplesFor(core), unavailable };
   }
-  return { query, discover, unavailable };
+  return { query, discover, unavailable, exact };
 }
+export type LocalDictionary = ReturnType<typeof createDictionary>;

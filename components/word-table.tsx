@@ -17,7 +17,8 @@ import { exportRows } from "@/lib/word-export";
 import { CategoryTag, categories, type Filter } from "./cloud-graph";
 import { Highlight } from "./word-study";
 
-export type Quotes = Map<string, { title: string; text: string }>;
+import type { Quote } from "@/lib/word-quotes";
+export type Quotes = Map<string, Quote>;
 type Sort = "score" | "count" | "documents";
 const PAGE = 12;
 export function WordTable({
@@ -92,6 +93,9 @@ export function WordTable({
           "例句",
           "例句出处",
           "已收藏",
+          "来源类型",
+          "原文位置（从 1 起）",
+          "本机文本编号",
         ],
         ...rows.map((t, i) => {
           const quote = quotes.get(t.word);
@@ -105,6 +109,15 @@ export function WordTable({
             quote?.text || "",
             quote?.title || "",
             saved.has(t.word) ? "是" : "否",
+            !quote
+              ? ""
+              : quote.sourceId.startsWith("demo-")
+                ? "墨文示例 · AI 预写"
+                : quote.sourceId.startsWith("draft:")
+                  ? "我的正文"
+                  : "参考原文",
+            quote ? quote.start + 1 : "",
+            quote?.sourceId ?? "",
           ];
         }),
       ],

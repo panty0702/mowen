@@ -1,7 +1,7 @@
 import type { SourceText, Term } from "./vocabulary";
 
 export type VocabularyContext = {
-  examples: { sourceId: string; text: string }[];
+  examples: { sourceId: string; text: string; start: number }[];
   related: string[];
 };
 
@@ -83,7 +83,7 @@ export function inspectWord(
   );
 
   for (const { id, text } of sources) {
-    const unique = new Set<string>();
+    const unique = new Map<string, number>();
     let from = 0;
     for (let i = 0; i < perSource; i++) {
       const at = text.indexOf(word, from);
@@ -102,11 +102,16 @@ export function inspectWord(
         dictionary,
         scores,
       );
-      if (unique.size < maxExamples) unique.add(excerpt(text, start, end));
+      if (unique.size < maxExamples) {
+        const quote = excerpt(text, start, end);
+        if (!unique.has(quote)) unique.set(quote, at);
+      }
       from = after;
     }
     if (unique.size)
-      bySource.push(Array.from(unique, (text) => ({ sourceId: id, text })));
+      bySource.push(
+        Array.from(unique, ([text, start]) => ({ sourceId: id, text, start })),
+      );
   }
   // Interleave examples so a long first book doesn't crowd out the others.
   for (let i = 0; i < maxExamples && examples.length < maxExamples; i++) {

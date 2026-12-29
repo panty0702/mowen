@@ -35,6 +35,7 @@ const notices = [
   ["jieba-wasm", "node_modules/jieba-wasm/LICENSE"],
   ["jieba-rs", "vendor/jieba-rs.LICENSE"],
   ["jieba", "vendor/jieba.LICENSE"],
+  ["用词对比 / jieba frequency", "vendor/jieba-frequency.md"],
   ["阅读词典 / Chinese Wiktionary contributors", "vendor/reading-zh.md"],
   ["教育部國語辭典 / CC BY-ND 3.0 TW", "vendor/moe/NOTICE.md"],
   ["OpenCC / 字形检索表", "vendor/opencc.LICENSE"],

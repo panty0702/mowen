@@ -75,8 +75,9 @@ export function wikiLink(word: string) {
     : "";
 }
 
-export type Signal = "" | "I" | "P" | "R" | "L" | "F" | "Q" | "S";
+export type Signal = "" | "I" | "P" | "R" | "L" | "F" | "Q" | "S" | "C";
 export const signalNames = {
+  C: "场景用词",
   "": "词典",
   I: "成语熟语",
   P: "谚语俗语",

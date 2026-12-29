@@ -85,9 +85,9 @@ test("原句按来源交替、去重，搭配来自同句", async () => {
   const terms = await analyze(books);
   const { examples, related } = inspectWord("月老", books, terms);
   assert.deepEqual(examples, [
-    { sourceId: "main", text: "月老加班。" },
-    { sourceId: "second", text: "“酉时了。月老迟到！”" },
-    { sourceId: "main", text: "月老下凡。" },
+    { sourceId: "main", text: "月老加班。", start: 3 },
+    { sourceId: "second", text: "“酉时了。月老迟到！”", start: 5 },
+    { sourceId: "main", text: "月老下凡。", start: 13 },
   ]);
   assert.equal(related[0], "加班");
   assert.ok(related.includes("下凡") && related.includes("迟到"));

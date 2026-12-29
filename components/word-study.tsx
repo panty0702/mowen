@@ -46,6 +46,7 @@ export function WordStudyPanel({
   onIgnore,
   onEdit,
   onSend,
+  onStudy,
 }: {
   term?: Term;
   sources: SourceText[];
@@ -56,6 +57,10 @@ export function WordStudyPanel({
   onIgnore: (word: string) => void;
   onEdit: (entry: SavedEntry) => void;
   onSend: (entry: SavedEntry) => void;
+  onStudy: (
+    word: string,
+    anchor?: { sourceId: string; start: number; text: string },
+  ) => void;
 }) {
   const [index, setIndex] = useState(0);
   const { examples, related } = useMemo(
@@ -86,6 +91,13 @@ export function WordStudyPanel({
     category: term.category,
     example: example?.text || "",
     title,
+    sourceId: example?.sourceId,
+    start: example?.start,
+    origin: example?.sourceId.startsWith("demo-")
+      ? ("sample" as const)
+      : example?.sourceId.startsWith("draft:")
+        ? ("manuscript" as const)
+        : ("reference" as const),
     note: saved?.note || "",
   };
   return (
@@ -170,7 +182,10 @@ export function WordStudyPanel({
           <p>
             <Highlight text={example.text} word={word} />
           </p>
-          <cite title={title}>——《{title}》</cite>
+          <cite title={title}>
+            {entry.origin === "sample" ? "AI 预写示例 · " : ""}《{title}》 ·
+            位置 {example.start + 1}
+          </cite>
         </blockquote>
       ) : (
         <p className="wc-note">未找到例句</p>
@@ -193,6 +208,24 @@ export function WordStudyPanel({
         </p>
       )}
       <div className="wc-read-actions">
+        <button
+          className="wc-learn"
+          onClick={() =>
+            onStudy(
+              word,
+              example
+                ? {
+                    sourceId: example.sourceId,
+                    start: example.start,
+                    text: word,
+                  }
+                : undefined,
+            )
+          }
+          aria-label={"研习「" + word + "」"}
+        >
+          找近义词
+        </button>
         <button onClick={() => onEdit(saved || entry)}>
           <PenLine />
           {saved?.note ? "编辑笔记" : "写练习"}

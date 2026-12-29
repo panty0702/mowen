@@ -46,38 +46,8 @@ export function CloudGraph({
   onSettings: () => void;
   children?: React.ReactNode;
 }) {
-  const target = useRef<HTMLDivElement>(null);
-  const [seed, setSeed] = useState(0);
-  const [box, setBox] = useState({ width: 0, height: 0 });
-  useEffect(() => {
-    const el = target.current!;
-    const ro = new ResizeObserver(() => {
-      const width = el.clientWidth,
-        height = el.clientHeight;
-      setBox((prev) =>
-        prev.width === width && prev.height === height
-          ? prev
-          : { width, height },
-      );
-    });
-    ro.observe(el);
-    return () => ro.disconnect();
-  }, []);
-  const places = useMemo(() => {
-    if (!box.width || !list.length) return [];
-    const ctx = document.createElement("canvas").getContext("2d")!;
-    return packCloud(
-      list.slice(0, limit),
-      box.width,
-      box.height,
-      seed,
-      metric,
-      (word, weight) => {
-        ctx.font = weight + " 100px " + cloudFont;
-        return ctx.measureText(word).width / 100;
-      },
-    );
-  }, [box, seed, metric, list, limit]);
+  const layout = useCloudLayout(list, metric, limit);
+  const { places, box, setSeed } = layout;
   return (
     <section className="wc-card wc-graph" aria-label="关键词云">
       <div className="wc-card-head">
@@ -126,44 +96,9 @@ export function CloudGraph({
           </button>
         </div>
       </div>
-      <div
-        className="wc-canvas"
-        ref={target}
-        role="group"
-        aria-label="选择词语查看原文"
-      >
-        {children ||
-          places.map((p) => (
-            <button
-              key={p.term.word}
-              type="button"
-              className="wc-word"
-              title={
-                p.term.word +
-                " · " +
-                p.term.category +
-                " · " +
-                p.term.count +
-                " 次"
-              }
-              aria-pressed={selected === p.term.word}
-              onClick={() => onPick(p.term.word)}
-              style={{
-                left: p.x,
-                top: p.y,
-                width: p.width,
-                height: p.height,
-                color: p.color,
-                fontFamily: cloudFont,
-                fontSize: p.size,
-                fontWeight: p.weight,
-                writingMode: p.vertical ? "vertical-rl" : "horizontal-tb",
-              }}
-            >
-              {p.term.word}
-            </button>
-          ))}
-      </div>
+      <CloudWords layout={layout} selected={selected} onPick={onPick}>
+        {children}
+      </CloudWords>
       <div className="wc-legend" role="group" aria-label="按词性筛选词云和词表">
         {categories.map((c) => (
           <button
@@ -179,5 +114,101 @@ export function CloudGraph({
         ))}
       </div>
     </section>
+  );
+}
+
+export function useCloudLayout(
+  list: Term[],
+  metric: Metric,
+  limit: number,
+  spacing = 0,
+) {
+  const target = useRef<HTMLDivElement>(null);
+  const [seed, setSeed] = useState(0);
+  const [box, setBox] = useState({ width: 0, height: 0 });
+  useEffect(() => {
+    const el = target.current!;
+    const ro = new ResizeObserver(() => {
+      const width = el.clientWidth,
+        height = el.clientHeight;
+      setBox((prev) =>
+        prev.width === width && prev.height === height
+          ? prev
+          : { width, height },
+      );
+    });
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, []);
+  const places = useMemo(() => {
+    if (!box.width || !list.length) return [];
+    const ctx = document.createElement("canvas").getContext("2d")!;
+    return packCloud(
+      list.slice(0, limit),
+      box.width,
+      box.height,
+      seed,
+      metric,
+      (word, weight) => {
+        ctx.font = weight + " 100px " + cloudFont;
+        return ctx.measureText(word).width / 100 + spacing;
+      },
+    );
+  }, [box, seed, metric, list, limit, spacing]);
+
+  return { target, box, setSeed, places };
+}
+export function CloudWords({
+  layout,
+  label = "选择词语查看原文",
+  selected,
+  onPick,
+  caption,
+  children,
+}: {
+  layout: ReturnType<typeof useCloudLayout>;
+  label?: string;
+  selected: string;
+  onPick: (word: string) => void;
+  caption?: (t: Term) => string;
+  children?: React.ReactNode;
+}) {
+  const { target, places } = layout;
+  return (
+    <div className="wc-canvas" ref={target} role="group" aria-label={label}>
+      {children ||
+        places.map((p) => (
+          <button
+            key={p.term.word}
+            type="button"
+            className="wc-word"
+            title={
+              caption
+                ? caption(p.term)
+                : p.term.word +
+                  " · " +
+                  p.term.category +
+                  " · " +
+                  p.term.count +
+                  " 次"
+            }
+            aria-pressed={selected === p.term.word}
+            onClick={() => onPick(p.term.word)}
+            style={{
+              left: p.x,
+              top: p.y,
+              width: p.width,
+              height: p.height,
+              color: p.color,
+              fontFamily: cloudFont,
+              fontSize: p.size,
+              fontWeight: p.weight,
+              writingMode: p.vertical ? "vertical-rl" : "horizontal-tb",
+            }}
+          >
+            {p.term.word}
+          </button>
+        ))}
+    </div>
   );
 }

@@ -29,6 +29,7 @@ export async function exportCloud(
   places: Placed[],
   width: number,
   height: number,
+  name = "墨文-关键词云",
 ) {
   const canvas = document.createElement("canvas");
   const scale = Math.min(4, 3500 / Math.max(width, height));
@@ -57,5 +58,5 @@ export async function exportCloud(
     canvas.toBlob(done, "image/png"),
   );
   if (!png) throw new Error("图片导出失败");
-  download(png, "墨文-关键词云.png");
+  download(png, name + ".png");
 }

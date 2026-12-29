@@ -173,6 +173,8 @@ test(
       await page.locator("#tab-editor").getAttribute("aria-selected"),
       "true",
     );
+    assert.equal(await page.locator('a.read-demo[href="./app/#words"]').count(),1);
+    assert.match(await page.locator(".quote-credit").innerText(),/AI 预写示例/);
     const words = await page.locator("#cloud-demo button").all();
     assert.equal(words.length, 13);
     for (const w of words) {

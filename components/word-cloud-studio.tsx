@@ -27,10 +27,12 @@ import type { SourceText, Term } from "@/lib/vocabulary";
 import { vocabularySamples } from "@/lib/vocabulary-samples";
 import { readCorpusFile, ACCEPT_CORPUS } from "@/lib/read-corpus";
 import { exportRows } from "@/lib/word-export";
+import { savedCredit, savedRows } from "@/lib/lab-export";
 import { CloudGraph, type Metric, type Filter } from "./cloud-graph";
 import { Highlight, WordStudyPanel, type SavedEntry } from "./word-study";
 import { WordTable, type Quotes } from "./word-table";
 import { ReadingDesk, type ReaderTarget } from "./reading-desk";
+import type { LabTarget } from "@/lib/word-scenes";
 import {
   SourcePicker,
   SourceSelector,
@@ -46,6 +48,8 @@ import {
 } from "./ui/dialog";
 
 type Props = {
+  onLab: (target: LabTarget) => void;
+  labBack?: () => void;
   warning?: string;
   reader?: ReaderTarget;
   setReader: (target?: ReaderTarget) => void;
@@ -138,6 +142,8 @@ function parseWords(value: string) {
 }
 
 export function WordCloudStudio({
+  onLab,
+  labBack,
   warning,
   reader,
   setReader,
@@ -393,6 +399,16 @@ export function WordCloudStudio({
       saved={study.saved.find((s) => s.word === selected?.word)}
       onPick={(w) => showWord(w)}
       onSave={toggle}
+      onStudy={(word, anchor) => {
+        setPanel(null);
+        onLab({
+          tab: "reverse",
+          word,
+          query: word,
+          anchor,
+          trial: kind === "demo",
+        });
+      }}
       onIgnore={ignore}
       onEdit={edit}
       onSend={send}
@@ -469,10 +485,17 @@ export function WordCloudStudio({
                 : error
                   ? "分析失败"
                   : "正在分析"}
-              {kind === "demo" && <span>示例</span>}
+              {kind === "demo" && <span>AI 预写示例</span>}
             </div>
           </div>
           <div className="wc-actions">
+            <button
+              className="wc-button wc-learn"
+              onClick={() => onLab({ tab: "reverse" })}
+            >
+              <PencilLine />
+              用词研习
+            </button>
             <button
               className="wc-button wc-read-button"
               onClick={() => setReader({ id: sources[0].id })}
@@ -588,6 +611,14 @@ export function WordCloudStudio({
               category: t.category,
               title: q?.title || "",
               example: q?.text || "",
+              sourceId: q?.sourceId,
+              start: q?.start,
+              origin:
+                kind === "demo"
+                  ? "sample"
+                  : kind === "book"
+                    ? "reference"
+                    : "manuscript",
               note: "",
             });
           }}
@@ -602,9 +633,26 @@ export function WordCloudStudio({
       {reader && (
         <ReadingDesk
           warning={warning}
-          key={reader.id}
-          source={sources.find((s) => s.id === reader.id) ?? sources[0]}
-          sources={sources}
+          key={
+            reader.id +
+            "#" +
+            (reader.span?.start ?? "") +
+            "#" +
+            (reader.span?.text ?? "")
+          }
+          source={
+            [...book, ...draftBooks, ...vocabularySamples].find(
+              (s) => s.id === reader.id,
+            ) ?? sources[0]
+          }
+          sources={
+            sources.some((s) => s.id === reader.id)
+              ? sources
+              : groups[sourceKind(reader.id)]
+          }
+          onLab={onLab}
+          labBack={labBack}
+          span={reader.span}
           allSources={[...book, ...draftBooks, ...vocabularySamples]}
           initial={reader.entry}
           dictionary={reader.dictionary}
@@ -802,7 +850,18 @@ export function WordCloudStudio({
                       <p>
                         <Highlight text={s.example} word={s.word} />
                       </p>
-                      <small>《{s.title}》</small>
+                      <small>{savedCredit(s)}</small>
+                      {s.word.length <= 256 && (
+                        <button
+                          className="wc-button"
+                          onClick={() => {
+                            setPanel(null);
+                            onLab({ tab: "practice", word: s.word });
+                          }}
+                        >
+                          查看出处与仿写
+                        </button>
+                      )}
                       {s.note && <p className="wc-practice">{s.note}</p>}
                     </article>
                   ))}
@@ -811,19 +870,7 @@ export function WordCloudStudio({
                   <button
                     className="wc-button"
                     onClick={() =>
-                      exportRows(
-                        [
-                          ["词语", "词性", "例句", "出处", "练习"],
-                          ...study.saved.map((s) => [
-                            s.word,
-                            s.category,
-                            s.example,
-                            s.title,
-                            s.note,
-                          ]),
-                        ],
-                        "墨文-我的收藏",
-                      )
+                      exportRows(savedRows(study.saved), "墨文-我的收藏")
                     }
                   >
                     <Download />
@@ -856,7 +903,7 @@ export function WordCloudStudio({
                     category: "词汇练习",
                     title: entry.word,
                     content: draft.trim(),
-                    source: "词云研习室 · 《" + entry.title + "》",
+                    source: "词云研习室 · " + savedCredit(entry),
                   });
                   toast.success(
                     "已存入《" +
@@ -872,7 +919,7 @@ export function WordCloudStudio({
                 <p>
                   <Highlight text={entry.example} word={entry.word} />
                 </p>
-                <small>《{entry.title}》</small>
+                <small>{savedCredit(entry)}</small>
               </div>
               {panel === "send" && (
                 <label>

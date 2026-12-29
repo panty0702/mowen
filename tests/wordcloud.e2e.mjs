@@ -273,9 +273,11 @@ test(
       await button("素材资料库").click();
       const card = page.locator(".material-item", { hasText: note });
       await card.waitFor();
+      const sourceNotice = await card.innerText();
       assert.ok(
-        (await card.innerText()).includes("词云研习室 · 《" + title + "》"),
+        sourceNotice.includes("词云研习室 · 参考原文 · 《" + title + "》"),
       );
+      assert.match(sourceNotice, /位置 \d+/u);
       await button("插入当前章节", card).click();
       await page.locator(".breadcrumbs").getByText("正文创作").waitFor();
       await button("词云研习室").click();

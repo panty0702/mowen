@@ -1016,3 +1016,539 @@ test(
     }
   },
 );
+test(
+  "用词研习在示例中反查、核对来源、标记进度、遮词和离线续写",
+  { timeout: 140000 },
+  async (t) => {
+    const { app, open, errors, requests } = await setup(t);
+    const { page: p, context } = await open();
+    const wl = p.locator(".wl-frame");
+    const click = (name) => button(wl, name).click();
+    const row = (word) =>
+      wl.locator('.wl-item[data-word="' + word + '"]').first();
+    const detail = async (w) => {
+      await row(w).click();
+      await wl.locator(".wl-top h3").getByText(w, { exact: true }).waitFor();
+      await wl.locator(".wl-text").waitFor({ timeout: 15000 });
+    };
+    const filter = wl.getByLabel("选择分组"),
+      query = wl.getByLabel("反向查词描述");
+    try {
+      await p.goto(app + "#words");
+      await wl.locator(".wl-proof").waitFor({ timeout: 30000 });
+      await wl
+        .locator(".wl-tally")
+        .filter({ hasNotText: /查找中|正在查/ })
+        .waitFor({ timeout: 24000 });
+      assert.ok(
+        await wl
+          .locator(".wl-proof")
+          .getByText(/重編國語辭典修訂本.*語塞.*原表第/)
+          .count(),
+      );
+      assert.match(
+        await wl.locator(".wl-demo a").getAttribute("href"),
+        /word-scenes\.json#L\d+/,
+      );
+      assert.match(
+        await wl.locator(".wl-rates a").first().getAttribute("href"),
+        /jieba.*dict\.txt#L\d+/,
+      );
+      assert.ok(
+        await wl
+          .locator(".wl-authority")
+          .getByText(/形容說不出話來/)
+          .count(),
+      );
+      await capture(p, "lab-reverse");
+      const result = (await download(p, wl, "导出 CSV")).bytes.toString();
+      assert.match(result, /AI 预写练习句/);
+      assert.match(result, /語塞/);
+      assert.match(result, /word-scenes.json#L/);
+      assert.doesNotMatch(result, /形容說不出話來/);
+      await query.fill("xyz%@");
+      await wl.getByText(/没找到有依据的词/).waitFor();
+      await query.fill("雨后天空放晴");
+      await detail("雨過天晴");
+      assert.match(await wl.locator(".wl-proof").innerText(), /雨過天晴/);
+      await query.fill("偷偷看一眼");
+      await detail("觑");
+      await click("收藏");
+      await click("＋ 我的场景");
+      await wl.getByLabel("新场景名称").fill("殿前偷看");
+      await wl.getByLabel("新场景名称").press("Enter");
+      await button(wl, "移除分组 殿前偷看").waitFor();
+      await click("场景词库");
+      await filter.selectOption({ label: "我的 · 殿前偷看" });
+      assert.equal(await wl.locator(".wl-item").count(), 1);
+      await detail("觑");
+      await click("练一句");
+      await click("标为已理解");
+      await wl
+        .locator('.wl-steps [aria-current="step"]')
+        .filter({ hasText: "理解词义" })
+        .waitFor();
+      await click("遮词自测");
+      const recall = wl.locator(".wl-recall");
+      assert.doesNotMatch(await recall.locator("blockquote").innerText(), /觑/);
+      await wl.getByLabel("我的填空答案").fill("覷");
+      await click("核对答案");
+      await wl.getByText("和原文一致。").waitFor();
+      await click("回去仿写");
+      const writing = wl.getByLabel("我的仿写", { exact: true });
+      await writing.fill("他站在门口，一言不发。");
+      await click("保存仿写");
+      await wl.getByRole("alert").filter({ hasText: "写进句子" }).waitFor();
+      await writing.fill(await wl.locator(".wl-demo p").innerText());
+      await click("保存仿写");
+      await wl.getByText(/和示例相同/).waitFor();
+      const sentence = "他从袖口觑了太白一眼，悄悄收回辞呈。";
+      await writing.fill(sentence);
+      await click("保存仿写");
+      await wl.locator(".wl-written").filter({ hasText: sentence }).waitFor();
+      await wl
+        .locator('.wl-steps [aria-current="step"]')
+        .filter({ hasText: "能够仿写" })
+        .waitFor();
+      await writing.fill("觑一眼月老");
+      await click("已收藏");
+      await saved(p);
+      const csv = (await download(p, wl, "导出 CSV")).bytes.toString();
+      for (const target of [
+        sentence,
+        "殿前偷看",
+        "AI 预写",
+        "练习原句快照来源",
+        "覷",
+        "能够仿写",
+      ])
+        assert.ok(csv.includes(target), target);
+      await p.evaluate(() => navigator.serviceWorker.ready.then(() => true));
+      await p.waitForFunction(() => !!navigator.serviceWorker.controller);
+      await context.setOffline(true);
+      await p.reload();
+      await wl.locator(".wl-proof").waitFor({ timeout: 25000 });
+      await click("仿写本");
+      await detail("觑");
+      assert.equal(await writing.inputValue(), "觑一眼月老");
+      assert.equal(
+        await wl.locator(".wl-written").getByText(sentence).count(),
+        1,
+      );
+      await capture(p, "lab-practice");
+      await p.setViewportSize({ width: 320, height: 650 });
+      await capture(p, "lab-narrow-detail");
+      await click("选词列表");
+      await click("反向词典");
+      await wl.locator(".wl-item").first().waitFor();
+      await capture(p, "lab-narrow");
+      for (const [width, height] of [
+        [320, 650],
+        [375, 580],
+        [667, 335],
+        [782, 540],
+        [1024, 768],
+      ]) {
+        await p.setViewportSize({ width, height });
+        await click("场景词库");
+        await filter.selectOption({ label: "目光" });
+        await detail("觑");
+        const over = await wl
+          .locator(
+            ".wl-frame, .wl-top, .wl-right, .wl-left, .wl-counters, .wl-authority, .wl-proof, .wl-chips, .wl-tabs",
+          )
+          .evaluateAll((els) =>
+            els
+              .filter(
+                (el) => el.clientWidth && el.scrollWidth > el.clientWidth + 1,
+              )
+              .map((e) => e.className),
+          );
+        assert.deepEqual(over, [], String(width));
+        await button(wl, "选词列表")
+          .isVisible()
+          .then((visible) => (visible ? click("选词列表") : null));
+      }
+      await p.setViewportSize({ width: 1440, height: 920 });
+      await click("用词对比");
+      await detail("打卡");
+      await capture(p, "lab-compare");
+      assert.match(
+        await wl.locator(".wl-quote").first().innerText(),
+        /AI 预写/,
+      );
+      await wl
+        .getByRole("button", { name: /^回到原文 / })
+        .first()
+        .click();
+      const rd = p.locator(".rd-frame");
+      await rd
+        .locator(".rd-note h3")
+        .getByText("打卡", { exact: true })
+        .waitFor({ timeout: 20000 });
+      await rd.getByText(/墨文示例原文 · AI 预写/).waitFor();
+      await button(rd, "返回研习").click();
+      await wl.locator(".wl-quote").first().waitFor({ timeout: 20000 });
+      assert.equal(await wl.locator(".wl-top h3").innerText(), "打卡");
+      await click("精彩搭配");
+      await filter.selectOption({ label: "古今反差" });
+      await wl
+        .getByText(/原文二/)
+        .first()
+        .waitFor();
+      await capture(p, "lab-craft");
+      for (const option of [
+        "动作细节",
+        "动宾搭配",
+        "修饰语",
+        "熟语与化用",
+        "双关线索",
+        "前后呼应",
+        "古今反差",
+      ]) {
+        await filter.selectOption({ label: option });
+        await wl.locator(".wl-item").first().waitFor();
+        await wl
+          .locator(".wl-method")
+          .filter({ hasText: option })
+          .first()
+          .waitFor();
+      }
+      await click("关闭用词研习");
+      await context.setOffline(false);
+      assert.deepEqual(errors, []);
+      assert.ok(requests.find((s) => s.includes("jieba-frequency")));
+    } catch (e) {
+      await capture(p, "lab-one-error");
+      t.diagnostic(JSON.stringify(errors.slice(0, 5)));
+      t.diagnostic(
+        (await wl.innerText({ timeout: 1000 }).catch(() => "")).slice(0, 320),
+      );
+      throw e;
+    }
+  },
+);
+
+test(
+  "三方语料独立计数，词云联动阅读，预览后写入作品，备份可带走进度和来源",
+  { timeout: 175000 },
+  async (t) => {
+    const { app, open, errors } = await setup(t);
+    let { page: p, context } = await open();
+    const original = "值官看了一眼簿子，一时语塞。",
+      changed = "值官觑了一眼簿子，一时语塞。";
+    const ref =
+      "第三章 迟到\n他隔帘觑了天官一眼，心中踟蹰。庭上点卯，他又觑了门外一眼。\n他朝掌心呵了口气，把斑驳的墨迹遮住。有人说，仙官打卡也要按时。散朝之后，他又朝掌心呵了口气。";
+    const comp = "天官点卯之前，先点卯一次。众人都在议论点卯。";
+    const sentence = "主簿从檐下觑了值官一眼。";
+    const wl = () => p.locator(".wl-frame"),
+      click = (n) => button(wl(), n).click(),
+      row = (w) =>
+        wl()
+          .locator('.wl-item[data-word="' + w + '"]')
+          .first(),
+      proof = () => wl().locator(".wl-text").waitFor({ timeout: 28000 });
+    const choose = async (w) => {
+      await row(w).click({ timeout: 24000 });
+      await wl().locator(".wl-top h3").filter({ hasText: w }).waitFor();
+      await proof();
+    };
+    const counts = () => wl().locator(".wl-counters strong").allTextContents();
+    const paste = async (title, text) => {
+      await button(p, "粘贴文本").click();
+      const dialog = p.getByRole("dialog");
+      await dialog.getByLabel("作品标题").fill(title);
+      await dialog.getByLabel("作品正文").fill(text);
+      await button(dialog, "生成词云").click();
+      await dialog.waitFor({ state: "hidden" });
+      await p.locator(".wc-word").first().waitFor();
+      await saved(p);
+    };
+    try {
+      await p.goto(app);
+      await editor(p);
+      await body(p).fill(original);
+      await p.getByLabel("本章细纲").fill("觑觑觑，点卯");
+      await saved(p);
+      await button(p, "词云研习室").click();
+      await paste("点卯细则", comp);
+      await paste("巡天札记", ref);
+      await button(p, "用词研习").first().click();
+      await click("设置对照范围");
+      const form = wl().locator(".wl-scope");
+      await form.getByRole("checkbox", { name: "巡天札记" }).check();
+      await form
+        .getByLabel(/通用词频/)
+        .selectOption({ label: "对照《点卯细则》" });
+      await capture(p, "lab-books");
+      await click("应用范围");
+      await click("用词对比");
+      await choose("点卯");
+      assert.deepEqual(await counts(), ["1 次", "0 次", "3 次"]);
+      await choose("觑");
+      assert.deepEqual(await counts(), ["2 次", "0 次", "0 次"]);
+      await click("展开对比词云");
+      const cloud = wl().getByRole("group", { name: "选择对比词查看原文" });
+      await button(cloud, "觑").click();
+      await p
+        .locator("[data-sonner-toast]")
+        .first()
+        .waitFor({ state: "detached" });
+      await capture(p, "lab-cloud");
+      const png = await download(p, wl(), "下载对比云图 PNG");
+      assert.ok(png.name.endsWith(".png") && png.bytes.length > 1200);
+      await click("收起对比词云");
+      await wl().getByLabel("选择分组").selectOption({ label: "正文未用" });
+      await choose("觑");
+      await click("收藏");
+      await click("加入词云专有词");
+      await button(wl(), "移出专有词").waitFor({ timeout: 25000 });
+      await proof();
+      const exported = (await download(p, wl(), "导出 CSV")).bytes.toString();
+      for (const piece of [
+        "巡天札记",
+        "点卯细则",
+        "他隔帘觑了天官一眼",
+        "第2段",
+        "对照次数",
+        "覷",
+        "参考原文",
+        "原表",
+      ])
+        assert.ok(exported.includes(piece), piece);
+      await wl()
+        .getByRole("button", { name: /回到原文 巡天札记/ })
+        .first()
+        .click();
+      const rd = p.locator(".rd-frame");
+      await rd
+        .locator(".rd-note h3")
+        .filter({ hasText: "觑" })
+        .waitFor({ timeout: 24000 });
+      assert.match(await rd.locator(".rd-note").innerText(), /巡天札记/);
+      await capture(p, "lab-reader");
+      await rd.locator(".rd-open-lab").click();
+      await proof();
+      assert.equal(await wl().locator(".wl-top h3").innerText(), "觑");
+      assert.match(
+        await wl().locator(".wl-quote").first().innerText(),
+        /他隔帘/,
+      );
+      await click("关闭用词研习");
+      await button(rd, "返回研习").click();
+      await proof();
+      assert.deepEqual(await counts(), ["2 次", "0 次", "0 次"]);
+      await click("精彩搭配");
+      await wl().getByLabel("选择分组").selectOption({ label: "前后呼应" });
+      await choose("呵了口气");
+      const q = wl().locator(".wl-quote");
+      assert.match(await q.nth(0).innerText(), /斑驳/);
+      assert.match(await q.nth(1).innerText(), /散朝之后/);
+      await click("练一句");
+      await proof();
+      await click("标为已理解");
+      await click("关闭用词研习");
+      await button(p, "我的收藏 1").click();
+      const fav = p.getByRole("dialog");
+      await fav.getByText(/参考原文.*巡天札记/).waitFor();
+      const favorite = (await download(p, fav, "导出收藏")).bytes.toString();
+      assert.ok(favorite.includes("巡天札记") && favorite.includes("覷"));
+      await button(fav, "查看出处与仿写").click();
+      await proof();
+      assert.equal(await wl().locator(".wl-top h3").innerText(), "觑");
+      await wl().getByLabel("我的仿写", { exact: true }).fill(sentence);
+      await click("保存仿写");
+      await wl().locator(".wl-written").waitFor();
+      await click("关闭用词研习");
+      await saved(p);
+      await p.reload();
+      await editor(p);
+      assert.equal(await body(p).inputValue(), original);
+      const selectLook = async () => {
+        await body(p).focus();
+        await body(p).evaluate((e) => {
+          const at = e.value.indexOf("看");
+          e.setSelectionRange(at, at + 1);
+        });
+        await p.locator(".mw-open-lab").click();
+        await proof();
+        assert.equal(await wl().getByLabel("反向查词描述").inputValue(), "看");
+        await choose("觑");
+      };
+      await selectLook();
+      await click("预览替换");
+      await wl()
+        .locator(".wl-preview del")
+        .getByText("看", { exact: true })
+        .waitFor();
+      await capture(p, "lab-replace");
+      await click("取消");
+      await click("关闭用词研习");
+      await editor(p);
+      assert.equal(await body(p).inputValue(), original);
+      await selectLook();
+      await click("预览替换");
+      await click("确认替换");
+      await editor(p);
+      assert.equal(await body(p).inputValue(), changed);
+      await button(p, "撤销").first().click();
+      assert.equal(await body(p).inputValue(), original);
+      await selectLook();
+      await click("预览替换");
+      await click("确认替换");
+      await saved(p);
+      assert.equal(await body(p).inputValue(), changed);
+      await p.locator(".mw-open-lab").click();
+      await click("仿写本");
+      await choose("觑");
+      await wl()
+        .locator('.wl-steps [aria-current="step"]')
+        .filter({ hasText: "已在作品中使用" })
+        .waitFor();
+      assert.match(
+        await wl().locator(".wl-quote").last().innerText(),
+        /值官觑/,
+      );
+      await click("预览写入");
+      assert.equal(
+        await wl().locator(".wl-preview mark").innerText(),
+        sentence,
+      );
+      await click("取消");
+      await click("关闭用词研习");
+      await saved(p);
+      await p.locator(".web-backup-button").click();
+      const backup = await download(p, p.getByRole("dialog"), "导出完整备份");
+      const ws = JSON.parse(backup.bytes);
+      const study = ws.library.wordStudy;
+      const target = study.learning.find((c) => c.word === "觑");
+      assert.ok(target.firstUse);
+      assert.equal(target.exercises[0].text, sentence);
+      assert.equal(target.material.start, ref.indexOf("觑"));
+      assert.equal(
+        study.learning.find((c) => c.word === "呵了口气").material.start,
+        ref.indexOf("呵了口气"),
+      );
+      assert.ok(
+        ws.novels[0].project.versions.some((v) =>
+          JSON.stringify(v).includes(original),
+        ),
+      );
+      await context.close();
+      ({ page: p, context } = await open(""));
+      await p.goto(app);
+      await editor(p);
+      await p.locator(".web-backup-button").click();
+      await p
+        .getByLabel("导入备份文件")
+        .setInputFiles({
+          name: backup.name,
+          mimeType: "application/json",
+          buffer: backup.bytes,
+        });
+      await button(p, "继续创作").first().click();
+      await editor(p);
+      assert.equal(await body(p).inputValue(), changed);
+      await body(p).fill(original);
+      await saved(p);
+      await p.locator(".mw-open-lab").click();
+      await click("仿写本");
+      await choose("觑");
+      assert.ok(
+        (
+          await wl().locator('.wl-steps [aria-current="step"]').innerText()
+        ).includes("能够仿写"),
+      );
+      assert.ok(
+        (await wl().locator(".wl-written").innerText()).includes(sentence),
+      );
+      assert.match(
+        await wl().locator(".wl-quote").first().innerText(),
+        /巡天札记/,
+      );
+      assert.deepEqual(errors, []);
+    } catch (e) {
+      await capture(p, "lab-two-error");
+      t.diagnostic(JSON.stringify(errors.slice(0, 3)));
+      t.diagnostic(
+        (
+          await wl()
+            .innerText({ timeout: 500 })
+            .catch(() => "")
+        ).slice(0, 230),
+      );
+      throw e;
+    }
+  },
+);
+
+test(
+  "从词云中的第二个用例打开研习，保留当前选句与同一书中位置",
+  { timeout: 65000 },
+  async (t) => {
+    const { app, open, errors } = await setup(t);
+    const { page: p } = await open();
+    await p.goto(app);
+    await editor(p);
+    await button(p, "词云研习室").click();
+    await button(p, "粘贴文本").click();
+    const dialog = p.getByRole("dialog");
+    await dialog.getByLabel("作品标题").fill("一夜");
+    const raw = "仙官早早锁了门。仙官半夜又回来取伞。";
+    await dialog.getByLabel("作品正文").fill(raw);
+    await button(dialog, "生成词云").click();
+    await dialog.waitFor({ state: "hidden" });
+    const word = p.locator(".wc-word", { hasText: /^仙官$/ }).first();
+    await word.click();
+    await button(p, "下一条例句").click();
+    await p
+      .locator(".wc-reading blockquote")
+      .filter({ hasText: "半夜又回来" })
+      .waitFor();
+    await button(p, "研习「仙官」").click();
+    const wl = p.locator(".wl-frame");
+    await wl
+      .locator(".wl-quote")
+      .first()
+      .filter({ hasText: "半夜又回来" })
+      .waitFor({ timeout: 18000 });
+    await wl
+      .getByRole("button", { name: /^回到原文 / })
+      .first()
+      .click();
+    const rd = p.locator(".rd-frame");
+    await rd
+      .locator(".rd-note h3")
+      .filter({ hasText: "仙官" })
+      .waitFor({ timeout: 20000 });
+    await rd
+      .locator(".rd-note blockquote")
+      .filter({ hasText: "半夜又回来" })
+      .first()
+      .waitFor();
+    await p.setViewportSize({ width: 320, height: 690 });
+    await capture(p, "lab-mobile-jump");
+    assert.equal(
+      await rd.evaluate((el) => el.scrollWidth <= el.clientWidth + 1),
+      true,
+    );
+    await button(rd, "返回研习").click();
+    await wl
+      .locator(".wl-quote")
+      .first()
+      .filter({ hasText: "半夜又回来" })
+      .waitFor({ timeout: 20000 });
+    await button(wl, "收藏").click();
+    await button(wl, "关闭用词研习").click();
+    await p.setViewportSize({ width: 1440, height: 920 });
+    await saved(p);
+    await p.locator(".web-backup-button").click();
+    const backup = await download(p, p.getByRole("dialog"), "导出完整备份");
+    const entry = JSON.parse(backup.bytes).library.wordStudy.saved.find(
+      (e) => e.word === "仙官",
+    );
+    assert.equal(entry.start, raw.lastIndexOf("仙官"));
+    assert.equal(entry.example, "仙官半夜又回来取伞。");
+    assert.deepEqual(errors, []);
+  },
+);

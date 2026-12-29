@@ -1,6 +1,11 @@
 import type { SourceText, Term } from "./vocabulary";
 
-type Quote = { title: string; text: string };
+export type Quote = {
+  title: string;
+  text: string;
+  sourceId: string;
+  start: number;
+};
 type Branch = { children?: Map<number, Branch>; word?: string };
 const stop = /[。？！；!?;\r\n\u2028\u2029]/u;
 const closing = /[”’」』）】》〉〕]/u;
@@ -73,7 +78,7 @@ export function firstQuotes(
 
   // Walk only matching prefixes at each offset, instead of searching the
   // entire corpus once per vocabulary row. Retire each terminal on first hit.
-  for (const { title, text } of sources) {
+  for (const { id, title, text } of sources) {
     for (let at = 0; at < text.length; at++) {
       let branch: Branch | undefined = root;
       for (let i = at; i < text.length; i++) {
@@ -81,7 +86,12 @@ export function firstQuotes(
         if (!branch) break;
         const word = branch.word;
         if (word) {
-          quotes.set(word, { title, text: excerpt(text, at, word.length) });
+          quotes.set(word, {
+            title,
+            sourceId: id,
+            start: at,
+            text: excerpt(text, at, word.length),
+          });
           branch.word = undefined;
           if (--pending === 0) return quotes;
         }

@@ -1,5 +1,13 @@
 "use client";
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import {
+  lazy,
+  Suspense,
+  useCallback,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+} from "react";
 import { useManuscriptEditor } from "@/components/use-manuscript-editor";
 import { emptyImageConnection } from "@/lib/book-cover";
 import { useDesktopLifecycle } from "@/components/desktop-integration";
@@ -110,6 +118,37 @@ import { ReviewCenter } from "@/components/work-evaluation";
 import { WordCloudStudio } from "@/components/word-cloud-studio";
 import type { ReaderTarget } from "@/components/reading-desk";
 import { emptyStudy } from "@/lib/creative-library";
+import type { LabEdit, LabTarget } from "@/lib/word-scenes";
+import { pendingUses, seenWords, noteUsage } from "@/lib/lab-library";
+const WordLab = lazy(async () => {
+  try {
+    const { WordLab } = await import("@/components/word-lab");
+    return { default: WordLab };
+  } catch {
+    return {
+      default: ({ close }: { close: () => void }) => (
+        <AlertDialog
+          open
+          onOpenChange={(v) => {
+            if (!v) close();
+          }}
+        >
+          <AlertDialogContent>
+            <AlertDialogHeader>
+              <AlertDialogTitle>用词研习资源未加载</AlertDialogTitle>
+              <AlertDialogDescription>
+                请先保存作品，再联网刷新页面或重新打开应用。
+              </AlertDialogDescription>
+            </AlertDialogHeader>
+            <AlertDialogFooter>
+              <AlertDialogCancel onClick={close}>返回</AlertDialogCancel>
+            </AlertDialogFooter>
+          </AlertDialogContent>
+        </AlertDialog>
+      ),
+    };
+  }
+});
 type View =
   | "editor"
   | "books"
@@ -189,13 +228,12 @@ export default function Home() {
     status: string;
   }>({ status: "正在读取" });
   const saved = ready && lastSave.data !== data ? "正在保存" : lastSave.status;
-  const [trial] = useState(
-    () =>
-      online &&
-      typeof window !== "undefined" &&
-      ["#read", "#dictionary"].includes(location.hash)
-        ? location.hash
-        : "",
+  const [trial] = useState(() =>
+    online &&
+    typeof window !== "undefined" &&
+    ["#read", "#dictionary", "#words"].includes(location.hash)
+      ? location.hash
+      : "",
   );
   const [view, setView] = useState<View>(
     online && !trial ? "editor" : "vocabulary",
@@ -208,11 +246,21 @@ export default function Home() {
   const initialShelf = useRef<Workspace | null>(null);
   const [cloudSidebar, setCloudSidebar] = useState<HTMLDivElement | null>(null);
   const [reader, setReader] = useState<ReaderTarget | undefined>(
-    trial
+    trial && trial !== "#words"
       ? { id: "demo-1", trial: true, dictionary: trial === "#dictionary" }
       : undefined,
   );
   const [openedNovel, setOpenedNovel] = useState<string | null>(null);
+  const [lab, setLab] = useState<LabTarget | undefined>(
+    trial === "#words" ? { tab: "reverse", trial: true } : undefined,
+  );
+  const [labEdit, setLabEdit] = useState<LabEdit>();
+  const [labReturn, setLabReturn] = useState<{
+    target: LabTarget;
+    previous?: ReaderTarget;
+    editor: boolean;
+    edit?: LabEdit;
+  }>();
   const [assistant, setAssistant] = useState(
     () =>
       typeof window === "undefined" ||
@@ -344,6 +392,123 @@ export default function Home() {
   });
   function updateLibrary(fn: (current: CreativeLibrary) => CreativeLibrary) {
     setData((d) => ({ ...d, library: fn(library(d)) }));
+  }
+  const study = creativeLibrary.wordStudy ?? emptyStudy;
+  useEffect(() => {
+    if (!ready) return;
+    const words = pendingUses(study);
+    if (!words.length) return;
+    const timer = setTimeout(() => {
+      const hits = seenWords(words, [chapter.content]);
+      if (!hits.length) return;
+      const time = new Date().toISOString();
+      setData((d) => {
+        const l = library(d),
+          current = l.wordStudy ?? emptyStudy;
+        const updated = noteUsage(current, hits, time);
+        return updated === current
+          ? d
+          : { ...d, library: { ...l, wordStudy: updated } };
+      });
+    }, 750);
+    return () => clearTimeout(timer);
+  }, [ready, chapter.content, study, setData]);
+  function openWritingLab() {
+    const el = editorRef.current;
+    const start = el?.selectionStart ?? chapter.content.length,
+      end = el?.selectionEnd ?? start;
+    const text = chapter.content.slice(start, end).trim();
+    setLabEdit({ key: documentKey, original: chapter.content, start, end });
+    setLab({
+      tab: "reverse",
+      query: text.slice(0, 120) || undefined,
+      word: text && text.length <= 18 ? text : undefined,
+    });
+  }
+  function closeLab() {
+    if (online && location.hash === "#words")
+      history.replaceState(
+        history.state,
+        "",
+        location.pathname + location.search,
+      );
+    setLab(undefined);
+    setLabEdit(undefined);
+  }
+  function returnFromQuote() {
+    if (!labReturn) return;
+    setReader(labReturn.previous);
+    if (labReturn.editor) setView("editor");
+    setLab(labReturn.target);
+    setLabEdit(labReturn.edit);
+    setLabReturn(undefined);
+  }
+  function adopt(word: string) {
+    if (
+      !labEdit ||
+      labEdit.key !== documentKey ||
+      labEdit.original !== chapter.content
+    ) {
+      toast.error("章节已变化，请重新选词。");
+      return;
+    }
+    const { start, end, original } = labEdit;
+    const content = original.slice(0, start) + word + original.slice(end);
+    if (content === original) return;
+    updateNovel({
+      chapters: novel.chapters.map((c) =>
+        c.id === chapter.id ? { ...c, content } : c,
+      ),
+      project: {
+        ...project(novel),
+        versions: [
+          snapshot(novel, chapter, "用词研习修改前"),
+          ...project(novel).versions,
+        ],
+      },
+    });
+    setSelection(null);
+    closeLab();
+    requestAnimationFrame(() => {
+      editorRef.current?.focus();
+      editorRef.current?.setSelectionRange(
+        start + word.length,
+        start + word.length,
+      );
+    });
+    toast.success("已写入正文，修改前的章节已留存", {
+      action: {
+        label: "撤销",
+        onClick: () => {
+          const d = latestData.current;
+          if (
+            d.activeNovel !== novel.id ||
+            d.activeChapter !== chapter.id ||
+            d.novels
+              .find((n) => n.id === novel.id)
+              ?.chapters.find((c) => c.id === chapter.id)?.content !== content
+          ) {
+            toast.error("正文已有其他改动，未覆盖。");
+            return;
+          }
+          setData((prev) => ({
+            ...prev,
+            novels: prev.novels.map((n) =>
+              n.id !== novel.id
+                ? n
+                : {
+                    ...n,
+                    chapters: n.chapters.map((c) =>
+                      c.id !== chapter.id || c.content !== content
+                        ? c
+                        : { ...c, content: original },
+                    ),
+                  },
+            ),
+          }));
+        },
+      },
+    });
   }
   function applySettings(novelId: string, draft: SettingDraft) {
     if (!data.novels.some((n) => n.id === novelId)) {
@@ -1225,6 +1390,14 @@ export default function Home() {
                         )}{" "}
                         {chapter.status === "done" ? "已完成" : "创作中"}
                       </button>
+                      <button
+                        className="mw-open-lab"
+                        onClick={openWritingLab}
+                        title="可选中正文再打开，先预览再换词"
+                      >
+                        <BookOpenCheck size={15} />
+                        用词研习
+                      </button>
                     </div>
                     <textarea
                       ref={editorRef}
@@ -1307,12 +1480,21 @@ export default function Home() {
               <ReviewCenter key={novel.id} {...creationProps} />
             ) : view === "vocabulary" ? (
               <WordCloudStudio
+                onLab={(target) => {
+                  setLabEdit(undefined);
+                  setLab(target);
+                }}
+                labBack={labReturn ? returnFromQuote : undefined}
                 warning={
                   problem?.message ??
                   (saved.includes("失败") ? saved : undefined)
                 }
                 reader={reader}
                 setReader={(target) => {
+                  if (!target && labReturn) {
+                    returnFromQuote();
+                    return;
+                  }
                   if (
                     online &&
                     reader?.trial &&
@@ -1420,6 +1602,52 @@ export default function Home() {
             )}
           </div>
         </main>
+        {lab && (
+          <Suspense
+            fallback={
+              <div className="wl-loading" role="status">
+                正在打开用词研习…
+              </div>
+            }
+          >
+            <WordLab
+              target={lab}
+              data={data}
+              change={(fn) =>
+                updateLibrary((l) => ({
+                  ...l,
+                  wordStudy: fn(l.wordStudy ?? emptyStudy),
+                }))
+              }
+              close={closeLab}
+              go={(target, q) => {
+                setLabReturn({
+                  target,
+                  previous: reader,
+                  editor: view === "editor",
+                  edit: labEdit,
+                });
+                setLab(undefined);
+                setView("vocabulary");
+                setReader({
+                  id: q.sourceId,
+                  span: { start: q.start, text: q.text },
+                });
+              }}
+              edit={view === "editor" ? labEdit : undefined}
+              adopt={adopt}
+              warning={
+                problem?.message ?? (saved.includes("失败") ? saved : undefined)
+              }
+              openCloud={() => {
+                closeLab();
+                setReader(undefined);
+                setLabReturn(undefined);
+                setView("vocabulary");
+              }}
+            />
+          </Suspense>
+        )}
         {online && settingsOpen && (
           <BrowserSettings
             data={data}

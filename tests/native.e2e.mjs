@@ -172,6 +172,63 @@ try {
   await button("关闭阅读").dispatchEvent("click");
   await reader.waitFor({ state: "detached" });
   console.log("Native reading notes, dictionary and classical passages passed");
+
+  const lab = page.locator(".wl-frame");
+  const pickTab = async (name) =>
+    lab.getByRole("button", { name, exact: true }).dispatchEvent("click");
+  await button("用词研习").first().dispatchEvent("click");
+  await lab
+    .locator(".wl-proof", { hasText: "語塞" })
+    .waitFor({ timeout: 28000 });
+  await lab
+    .locator(".wl-tally")
+    .filter({ hasNotText: /正在查|查找中/ })
+    .waitFor({ timeout: 25000 });
+  assert.match(await lab.locator(".wl-rates").innerText(), /结巴权重/);
+  assert.match(await lab.locator(".wl-demo").innerText(), /AI 预写/);
+  await pickTab("场景词库");
+  await lab.locator('.wl-item[data-word="觑"]').dispatchEvent("click");
+  await lab.locator(".wl-proof", { hasText: "覷" }).waitFor();
+  await pickTab("练一句");
+  const imitation = "他觑了天官一眼，把半截奏折塞回袖里。";
+  await lab.getByLabel("我的仿写", { exact: true }).fill(imitation);
+  await pickTab("保存仿写");
+  await lab.locator(".wl-written", { hasText: imitation }).waitFor();
+  await pickTab("精彩搭配");
+  await lab.locator(".wl-method").first().waitFor();
+  await pickTab("用词对比");
+  await lab.locator(".wl-quote", { hasText: "读书" }).first().waitFor();
+  await lab
+    .getByRole("button", { name: /^回到原文 / })
+    .first()
+    .dispatchEvent("click");
+  await reader.locator(".rd-note h3").first().waitFor({ timeout: 22000 });
+  await button("返回研习").dispatchEvent("click");
+  await lab.locator(".wl-quote").first().waitFor({ timeout: 22000 });
+  await pickTab("关闭用词研习");
+  await lab.waitFor({ state: "detached" });
+  await page.locator(".save-state", { hasText: "已保存到本机" }).waitFor();
+  await page.reload();
+  await page.locator(".wc-word").first().waitFor();
+  await button("用词研习").first().dispatchEvent("click");
+  await pickTab("仿写本");
+  await lab
+    .locator('.wl-item[data-word="觑"]')
+    .dispatchEvent("click", { timeout: 20000 });
+  await lab.locator(".wl-written", { hasText: imitation }).waitFor();
+  await pickTab("关闭用词研习");
+  await lab.waitFor({ state: "detached" });
+  const afterStudy = JSON.parse(
+    await readFile(path.join(directory, "data/workspace.json"), "utf8"),
+  );
+  const course = afterStudy.library.wordStudy.learning.find(
+    (c) => c.word === "觑",
+  );
+  assert.equal(course?.exercises[0].text, imitation);
+  assert.equal(course?.material.origin, "ai");
+  assert.equal(course?.material.dictionary.head, "覷");
+  assert.deepEqual(afterStudy.novels, legacy.novels);
+  console.log("Native word lab, original citations and 5 study views passed");
   const start = Date.now();
   const text = "天庭打卡。".repeat(600000);
   assert.equal(text.length, 3000000);
@@ -200,6 +257,17 @@ try {
     Date.now() - start,
     "ms",
   );
+  await button("用词研习").first().dispatchEvent("click");
+  await pickTab("用词对比");
+  await lab
+    .locator('.wl-item[data-word="打卡"]')
+    .dispatchEvent("click", { timeout: 60000 });
+  await lab
+    .locator(".wl-counters strong", { hasText: "600,000" })
+    .first()
+    .waitFor({ timeout: 24000 });
+  await pickTab("关闭用词研习");
+  console.log("Native 3M reference and word lab frequency passed");
 } catch (e) {
   console.error(
     await page

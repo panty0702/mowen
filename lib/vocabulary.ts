@@ -84,6 +84,30 @@ function classify(word: string, tag: string): Category | undefined {
 }
 
 type Weighted = Omit<Term, "score"> & { factor: number };
+// Same tokenizer and boundaries as the cloud. A second consumer needs
+// single-character verbs, punctuation and true source offsets as well.
+export async function visitTokens(
+  text: string,
+  visit: (
+    word: string,
+    tag: string,
+    offset: number,
+    category?: Category,
+  ) => void,
+) {
+  await (ready ??= initialize());
+  let offset = 0;
+  while (offset < text.length) {
+    const boundary = Math.min(text.length, offset + 16384);
+    const chunk = text.slice(offset, Math.min(boundary + 64, text.length));
+    for (const tok of jieba.tag(chunk, true)) {
+      const tag = extraTags.get(tok.word) ?? tok.tag;
+      visit(tok.word, tag, offset, classify(tok.word, tag));
+      offset += tok.word.length;
+      if (offset >= boundary) break;
+    }
+  }
+}
 type Stat = Weighted & { last: number };
 type Pair = {
   left: Stat;

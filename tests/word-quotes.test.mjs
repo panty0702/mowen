@@ -26,12 +26,21 @@ test("keeps the earliest source and sentence, with punctuation and closing quote
   assert.deepEqual(result.get("点卯"), {
     title: "卷0",
     text: "“今早谁去南天门点卯？！”",
+    sourceId: "0",
+    start: 15,
   });
   assert.deepEqual(result.get("星官"), {
     title: "卷0",
     text: "星官抬起眼皮。",
+    sourceId: "0",
+    start: 20,
   });
-  assert.deepEqual(result.get("休沐"), { title: "卷1", text: "还有休沐吗？" });
+  assert.deepEqual(result.get("休沐"), {
+    title: "卷1",
+    text: "还有休沐吗？",
+    sourceId: "1",
+    start: 13,
+  });
   assert.equal(result.has("未出现"), false);
 });
 
@@ -44,7 +53,12 @@ test("finds overlapping literal terms and shared prefixes without leaking across
   for (const word of ["仙官值夜", "仙官", "官值", "值夜"]) {
     assert.equal(result.get(word).text, "仙官值夜。");
   }
-  assert.deepEqual(result.get("KPI+1"), { title: "卷1", text: "KPI+1。" });
+  assert.deepEqual(result.get("KPI+1"), {
+    title: "卷1",
+    text: "KPI+1。",
+    sourceId: "1",
+    start: 7,
+  });
   assert.equal(quotes([], ["上班"]).size, 0);
   assert.equal(quotes(["上班"], []).size, 0);
 });
@@ -60,6 +74,7 @@ test("long sentences keep the match, cut only omitted sides, and preserve surrog
     assert.ok(quote.text.length <= 64);
     assert.ok(quote.text.isWellFormed());
     assert.ok(quote.text.includes(word));
+    assert.equal(quote.start, text.indexOf(word));
     assert.ok(text.includes(quote.text.replace(/^…|…$/gu, "")));
   }
 });

@@ -355,6 +355,12 @@ function sourceFields(e: Excerpt) {
     批注标记: noteLabel(e),
     批注: e.note,
     摘录时间: e.createdAt,
+    原句来源: e.sourceId.startsWith("demo-")
+      ? "墨文示例 · AI 预写"
+      : e.sourceId.startsWith("draft:")
+        ? "我的正文"
+        : "参考原文",
+    本机文本编号: e.sourceId,
   };
 }
 // Export locators only for the official editions. A detached CSV must not

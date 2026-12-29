@@ -14,7 +14,7 @@ export type SourceGroups = Record<SourceKind, SourceText[]>;
 export const groups = {
   book: "拆书与风格库",
   draft: "我的作品",
-  demo: "示例作品",
+  demo: "AI 预写示例",
 } as const;
 export function sourceKind(id: string): SourceKind {
   return id.startsWith("draft:")
@@ -61,7 +61,7 @@ export function SourceSelector({
         <BookCopy size={15} />
         {kind === "demo" ? (
           <>
-            天庭打工日常 <small>示例</small>
+            天庭打工日常 <small>AI 预写示例</small>
           </>
         ) : (
           groups[kind]
