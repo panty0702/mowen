@@ -1,15 +1,12 @@
-import { indexBook, type DictionaryRow } from "./reading-index";
+import { indexBook } from "./reading-index";
 import { createDictionary } from "./reading-dictionary";
 import { emptyLookup } from "./reading-authority";
-import { load, loadSources } from "./reading-data";
+import { loadWordList, loadSources } from "./reading-data";
 let dictionary: ReturnType<typeof createDictionary> | undefined;
 const missing: ("articles" | "community")[] = [];
 async function init(text: string) {
   const [words, { passages, editions }] = await Promise.all([
-    load<DictionaryRow>(
-      new URL("../vendor/reading-zh.bin", import.meta.url),
-      "7e9e5167677c42e5049bd65cd6494c56823c873fad5b3e2ae0b028d9f15d0e02",
-    ),
+    loadWordList(),
 
     loadSources(),
   ]);

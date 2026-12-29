@@ -33,7 +33,7 @@ for (const file of exampleFiles.filter((f) => f.endsWith(".txt"))) {
   );
 }
 const csv = await readFile(
-  path.join(root, "示例", "天庭打工日常-词频表.csv"),
+  path.join(root, "示例", "天庭打工日常-写作选词.csv"),
   "utf8",
 );
 
@@ -173,9 +173,23 @@ test(
       await page.locator("#tab-editor").getAttribute("aria-selected"),
       "true",
     );
-    assert.equal(await page.locator('a.read-demo[href="./app/#words"]').count(),1);
-    assert.match(await page.locator(".quote-credit").innerText(),/AI 预写示例/);
+    assert.equal(
+      await page.locator('a.read-demo[href="./app/#words"]').count(),
+      1,
+    );
+    assert.match(
+      await page.locator(".quote-credit").innerText(),
+      /AI 预写示例/,
+    );
+    assert.equal(
+      await page.locator('a.read-demo[href="./app/#library"]').count(),
+      1,
+    );
+    assert.equal(await page.locator("#term").innerText(), "洋洋洒洒");
+    assert.equal(await page.locator("#another").isVisible(), false);
     const words = await page.locator("#cloud-demo button").all();
+    let singleUse = 0,
+      compare = 0;
     assert.equal(words.length, 13);
     for (const w of words) {
       await w.click();
@@ -199,10 +213,16 @@ test(
         assert.ok(books.get(title)?.includes(quote), title + " " + quote);
         assert.ok(quote.includes(label));
         seen.add(quote);
+        if (await page.locator("#another").isHidden()) break;
         await page.locator("#another").click();
       }
-      assert.ok(seen.size >= 2);
+      if (count === "1") {
+        assert.equal(seen.size, 1);
+        singleUse++;
+      }
+      if (seen.size > 1) compare++;
     }
+    assert.ok(singleUse >= 4 && compare >= 4);
     for (const item of await page.locator("details").all()) {
       await item.locator("summary").click();
       await item.locator("p").first().waitFor();

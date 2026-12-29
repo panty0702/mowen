@@ -91,9 +91,9 @@ export function prepareEntries(rows: DictionaryRow[]) {
 }
 
 // Speech markers are clues, not evidence for identifying an author or idiom.
-function sentenceClues(text: string) {
+export function sentenceClues(text: string) {
   const leads =
-    /(?:俗[话話語语]说得好|俗[话話語语][说說]|老[话話][说說]|常言道|正所[谓謂]|有[句一]老[话話]|正道是|有道是|古人云|[谚諺][语語][说說])(?:得好)?[：:，, 　“「『"‘]*([^\r\n。？！!?；;“”「」『』"‘’]{4,38})(?=[。？！!?；;”」』"’\r\n]|$)/gu;
+    /(?:俗[话話語语][说說讲講道]|老[话話][说說]|常言道|正所[谓謂]|有[句一]老[话話]|正道是|有道是|古人云|[谚諺][语語][说說道云])(?:得好)?[：:，, 　“「『"‘]*([^\r\n。？！!?；;“”「」『』"‘’]{4,38})(?=[。？！!?；;”」』"’\r\n]|$)/gu;
   const hits = new Map<string, ReadingHit>();
   for (const m of text.matchAll(leads)) {
     const word = m[1].trim();

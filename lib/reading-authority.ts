@@ -36,10 +36,9 @@ export function lessonSource(key: string, story = false) {
   );
 }
 export function ruleSource(method: string) {
-  return (
-    "https://github.com/panty0702/mowen/blob/v0.4.0/lib/" +
-    (method === "lead" ? "reading-index.ts" : "reading-annotation.ts")
-  );
+  return method === "lead"
+    ? "https://github.com/panty0702/mowen/blob/v0.6.0/lib/reading-index.ts"
+    : "https://github.com/panty0702/mowen/blob/v0.4.0/lib/reading-annotation.ts";
 }
 export const modelSource =
   "https://github.com/panty0702/mowen/blob/v0.4.0/lib/reading-inference.ts";

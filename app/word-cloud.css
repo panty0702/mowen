@@ -1,5 +1,6 @@
 @import "./reading.css";
 @import "./word-lab.css";
+@import "./study-library.css";
 /* Local reading desk */
 .cloud-workspace,
 .rd-frame,
@@ -73,44 +74,6 @@
   padding-inline: 9px;
   color: var(--wc-sub);
 }
-.wc-source-heading,
-.wc-source-heading h3,
-.wc-source-heading button,
-.wc-source-name,
-.wc-booklist label,
-.wc-add-source {
-  display: flex;
-  align-items: center;
-}
-.wc-source-heading {
-  justify-content: space-between;
-  margin-block: 2px 17px;
-}
-.wc-source-heading h3 {
-  font-size: 13px;
-  font-weight: 600;
-  gap: 7px;
-}
-.wc-source-heading h3 span {
-  color: #72857d;
-  font-size: 11px;
-  font-weight: 500;
-  background: #e9efeb;
-  padding: 1px 6px;
-  border-radius: 5px;
-}
-.wc-source-heading button {
-  font-size: 12px;
-  gap: 3px;
-  color: var(--wc-accent);
-}
-.wc-source-name {
-  color: #304b40;
-  font-size: 14px;
-  font-weight: 600;
-  gap: 8px;
-}
-.wc-source-name small,
 .wc-meta span {
   color: #9c713e;
   font-size: 11px;
@@ -119,75 +82,6 @@
   padding-inline: 6px;
   border-radius: 4px;
   background: #f7eedf;
-}
-.wc-source-name svg {
-  color: #668879;
-}
-.wc-booklist {
-  display: grid;
-  gap: 3px;
-  margin: 10px 0 14px;
-}
-.wc-booklist label {
-  position: relative;
-  gap: 10px;
-  cursor: pointer;
-  min-width: 0;
-  padding: 7px 3px;
-  color: #53685f;
-  font-size: 13px;
-}
-.wc-booklist label:hover {
-  color: var(--wc-accent);
-}
-.wc-booklist b {
-  white-space: nowrap;
-  text-overflow: ellipsis;
-  overflow: hidden;
-  font-weight: 400;
-}
-.wc-booklist input {
-  opacity: 0;
-  position: absolute;
-  width: 14px;
-  height: 14px;
-  cursor: pointer;
-}
-.wc-booklist label span {
-  width: 14px;
-  height: 14px;
-  border: 1px solid #bdccc4;
-  background: #fff;
-  flex: none;
-  border-radius: 4px;
-  display: grid;
-  place-items: center;
-  color: white;
-}
-.wc-booklist label svg {
-  width: 11px;
-  height: 11px;
-  stroke-width: 3;
-}
-.wc-booklist input:focus-visible + span {
-  outline: 2px solid #8dc4b7;
-  outline-offset: 3px;
-}
-.wc-booklist input:checked + span {
-  background: #388976;
-  border-color: #388976;
-}
-.wc-add-source {
-  justify-content: center;
-  gap: 5px;
-  border: 1px dashed #c7d7ce;
-  border-radius: 7px;
-  min-height: 37px;
-  color: #567467;
-  font-size: 13px;
-}
-.wc-add-source:hover {
-  background: #e5f0e9;
 }
 .wc-sidebar-footer {
   margin: auto -24px 0;
@@ -241,7 +135,6 @@
 .wc-readline,
 .wc-read-actions,
 .wc-read-actions button,
-.wc-choice,
 .wc-link,
 .wc-warning,
 .wc-stats {
@@ -319,8 +212,7 @@
 .wc-tools button:not(:disabled):hover,
 .wc-step button:not(:disabled):hover,
 .wc-read-actions button:hover,
-.wc-reading .wc-related button:hover,
-.wc-choice:hover {
+.wc-reading .wc-related button:hover {
   background: #edf5f0;
   color: #1b705d;
 }
@@ -567,8 +459,7 @@
   background: #d2ded8;
   margin: 0 6px;
 }
-.wc-reading h3,
-.wc-picker h3 {
+.wc-reading h3 {
   font-size: 13px;
   font-weight: 650;
   letter-spacing: 0.01em;
@@ -903,8 +794,7 @@
   max-height: 54vh;
   overflow: auto;
 }
-.wc-saved-list article + article,
-.wc-picker section + section {
+.wc-saved-list article + article {
   margin-top: 12px;
   padding-top: 13px;
   border-top: 1px solid var(--wc-line);
@@ -925,24 +815,6 @@
 }
 .wc-link:hover {
   text-decoration: underline;
-}
-.wc-choice {
-  width: 100%;
-  gap: 10px;
-  color: #486154;
-  padding: 10px;
-  font-size: 13px;
-  border-radius: 6px;
-  text-align: left;
-}
-.wc-choice span {
-  flex: 1;
-}
-.wc-picker h3 {
-  font-size: 14px;
-}
-.wc-picker .wc-readline {
-  margin-bottom: 8px;
 }
 .wc-prompt {
   margin: 0;
@@ -1144,7 +1016,6 @@
   .wc-actions .wc-button {
     padding-inline: 7px;
   }
-  .wc-actions .wc-button:first-child svg,
   .wc-card h2 > svg {
     display: none;
   }

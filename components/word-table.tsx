@@ -13,6 +13,7 @@ import {
   Table2,
 } from "lucide-react";
 import type { Term } from "@/lib/vocabulary";
+import { termSource, frequencyNote } from "@/lib/word-evidence";
 import { exportRows } from "@/lib/word-export";
 import { CategoryTag, categories, type Filter } from "./cloud-graph";
 import { Highlight } from "./word-study";
@@ -22,6 +23,7 @@ export type Quotes = Map<string, Quote>;
 type Sort = "score" | "count" | "documents";
 const PAGE = 12;
 export function WordTable({
+  mode,
   filter,
   setFilter,
   terms,
@@ -34,6 +36,7 @@ export function WordTable({
   saved,
   selected,
 }: {
+  mode: "writing" | "frequency" | "names";
   filter: string;
   setFilter: (value: string) => void;
   terms: Term[];
@@ -46,7 +49,9 @@ export function WordTable({
   saved: Set<string>;
   selected?: string;
 }) {
-  const [sort, setSort] = useState<Sort>("score");
+  const [sort, setSort] = useState<Sort>(
+    mode === "writing" ? "score" : "count",
+  );
   const [desc, setDesc] = useState(true);
   const [page, setPage] = useState(0);
   const rows = useMemo(() => {
@@ -89,13 +94,27 @@ export function WordTable({
           "词性",
           "出现次数",
           "覆盖作品数",
-          "综合权重",
+          mode === "writing"
+            ? "选词分"
+            : mode === "frequency"
+              ? "综合权重"
+              : "命名频次",
           "例句",
           "例句出处",
           "已收藏",
           "来源类型",
           "原文位置（从 1 起）",
           "本机文本编号",
+          "用途",
+          "入选理由",
+          "线索来源",
+          "核对链接",
+          "通用词频 Zipf",
+          "通用词频表行号",
+          "少见用字",
+          "用字 Zipf",
+          "用字行号",
+          "频率数据说明",
         ],
         ...rows.map((t, i) => {
           const quote = quotes.get(t.word);
@@ -118,6 +137,16 @@ export function WordTable({
                   : "参考原文",
             quote ? quote.start + 1 : "",
             quote?.sourceId ?? "",
+            t.selection?.group ?? "词频统计",
+            t.selection?.reason ?? "分词及连续搭配",
+            termSource(t).label,
+            termSource(t).url,
+            t.selection?.zipf ?? "",
+            t.selection?.row ?? "",
+            t.selection?.rareChar?.word ?? "",
+            t.selection?.rareChar?.zipf ?? "",
+            t.selection?.rareChar?.row ?? "",
+            t.selection ? frequencyNote : "",
           ];
         }),
       ],
@@ -175,7 +204,7 @@ export function WordTable({
       </div>
       {total > terms.length && (
         <p className="wc-note">
-          已提取 {total.toLocaleString()} 个词，显示和导出综合权重最高的{" "}
+          已提取 {total.toLocaleString()} 个词，显示和导出本页排序前{" "}
           {terms.length.toLocaleString()} 个。
         </p>
       )}
@@ -188,7 +217,11 @@ export function WordTable({
               <th>词性</th>
               {header("count", "词频")}
               {header("documents", "篇数")}
-              {header("score", "权重")}
+              {mode === "names" ? (
+                <th>类别</th>
+              ) : (
+                header("score", mode === "writing" ? "选词分" : "权重")
+              )}
               <th>原文例句</th>
               <th>收藏</th>
             </tr>
@@ -218,7 +251,9 @@ export function WordTable({
                     </div>
                   </td>
                   <td>{t.documents}</td>
-                  <td>{t.score.toFixed(2)}</td>
+                  <td>
+                    {mode === "names" ? t.selection?.group : t.score.toFixed(2)}
+                  </td>
                   <td>
                     <div className="wc-excerpt" title={quote?.text}>
                       {quote && <Highlight text={quote.text} word={t.word} />}

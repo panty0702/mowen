@@ -8,6 +8,18 @@ export type Term = {
   documents: number;
   score: number;
   category: Category;
+  selection?: {
+    group: string;
+    reason: string;
+    reference?: "scene" | "guide" | "community" | "jieba" | "cue";
+    head?: string;
+    zipf?: number;
+    row?: number;
+    rareChar?: { word: string; zipf: number; row: number };
+    manual?: boolean;
+  };
+  // Validated positions for readings which cannot be found with indexOf alone.
+  anchors?: { sourceId: string; start: number }[];
 };
 export type VocabularyOptions = { custom?: string[]; ignored?: string[] };
 
@@ -146,6 +158,13 @@ export async function analyze(
   sources: SourceText[],
   { custom = [], ignored = [] }: VocabularyOptions = {},
   onProgress?: (ratio: number) => void,
+  observe?: (
+    word: string,
+    tag: string,
+    doc: number,
+    start: number,
+    category?: Category,
+  ) => void,
 ): Promise<Term[]> {
   onProgress?.(0);
   await (ready ??= initialize());
@@ -177,6 +196,7 @@ export async function analyze(
         if (ignoredWords.has(word)) return;
       }
       const category = pinned ? "短语" : classify(word, tag);
+      observe?.(word, tag, doc, offset, category);
       if (category) {
         let stat = terms.get(word);
         if (!stat) {

@@ -1,4 +1,5 @@
 import { gunzipSync, strFromU8 } from "fflate";
+import type { DictionaryRow } from "./reading-index";
 import type { PassageGroup } from "./reading-passages";
 import { openDictionary, verifyReadingData } from "./reading-dictionary";
 import { bookKeys } from "./reading-authority";
@@ -25,6 +26,12 @@ const files = {
   idioms: new URL("../vendor/moe/idioms.bin", import.meta.url),
 };
 
+export function loadWordList() {
+  return load<DictionaryRow>(
+    new URL("../vendor/reading-zh.bin", import.meta.url),
+    "7e9e5167677c42e5049bd65cd6494c56823c873fad5b3e2ae0b028d9f15d0e02",
+  );
+}
 export async function loadSources() {
   const [passages, editions] = await Promise.all([
     load<PassageGroup>(

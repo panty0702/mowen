@@ -115,6 +115,13 @@ import {
 } from "@/components/creative-library";
 import { SettingsAssistant } from "@/components/setting-assistant";
 import { ReviewCenter } from "@/components/work-evaluation";
+import {
+  homePage,
+  readPage,
+  studyHashes,
+  type StudyPage,
+  type Navigate,
+} from "@/lib/book-shelves";
 import { WordCloudStudio } from "@/components/word-cloud-studio";
 import type { ReaderTarget } from "@/components/reading-desk";
 import { emptyStudy } from "@/lib/creative-library";
@@ -235,8 +242,13 @@ export default function Home() {
       ? location.hash
       : "",
   );
-  const [view, setView] = useState<View>(
-    online && !trial ? "editor" : "vocabulary",
+  const [studyPage, setStudyPage] = useState<StudyPage>(readPage);
+  const [view, setView] = useState<View>(() =>
+    online &&
+    !trial &&
+    !(typeof window !== "undefined" && studyHashes.includes(location.hash))
+      ? "editor"
+      : "vocabulary",
   );
   const [problem, setProblem] = useState<{
     message: string;
@@ -261,6 +273,45 @@ export default function Home() {
     editor: boolean;
     edit?: LabEdit;
   }>();
+  const navigateStudy: Navigate = (next, replace = false) => {
+    const current = history.state ?? {};
+    if (view !== "vocabulary") {
+      history.replaceState({ ...current, fromStudy: view }, "", location.href);
+    }
+    // The URL never contains a book title, text, search term or a local ID.
+    history[
+      replace || (next.step === "library" && location.hash === "#library")
+        ? "replaceState"
+        : "pushState"
+    ]({ ...current, mowenStudy: next }, "", "#" + next.step);
+    setStudyPage(next);
+    setView("vocabulary");
+  };
+  useEffect(() => {
+    function restore() {
+      if (studyHashes.includes(location.hash) || !location.hash) {
+        setReader(undefined);
+        setLab(undefined);
+        setLabReturn(undefined);
+        setStudyPage(readPage());
+        setView(
+          location.hash
+            ? "vocabulary"
+            : (history.state?.fromStudy ?? (online ? "editor" : "vocabulary")),
+        );
+      }
+    }
+    window.addEventListener("popstate", restore);
+    return () => window.removeEventListener("popstate", restore);
+  }, []);
+  useEffect(() => {
+    if (view !== "vocabulary" && studyHashes.includes(location.hash))
+      history.replaceState(
+        { ...history.state, mowenStudy: undefined, fromStudy: view },
+        "",
+        location.pathname + location.search,
+      );
+  }, [view]);
   const [assistant, setAssistant] = useState(
     () =>
       typeof window === "undefined" ||
@@ -1051,7 +1102,9 @@ export default function Home() {
               <button
                 className={view === "vocabulary" ? "active" : ""}
                 onClick={() => {
-                  setView("vocabulary");
+                  setReader(undefined);
+                  setLabReturn(undefined);
+                  navigateStudy(homePage);
                   setNavEpoch((n) => n + 1);
                 }}
               >
@@ -1480,6 +1533,8 @@ export default function Home() {
               <ReviewCenter key={novel.id} {...creationProps} />
             ) : view === "vocabulary" ? (
               <WordCloudStudio
+                page={studyPage}
+                navigate={navigateStudy}
                 onLab={(target) => {
                   setLabEdit(undefined);
                   setLab(target);
@@ -1543,7 +1598,7 @@ export default function Home() {
                       selected: ["book:" + id],
                     },
                   }));
-                  setView("vocabulary");
+                  navigateStudy({ step: "analysis", ids: ["book:" + id] });
                 }}
               />
             ) : view === "inspiration" ? (

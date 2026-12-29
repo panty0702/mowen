@@ -59,6 +59,15 @@ try {
   page.on("requestfailed", (r) =>
     console.error("failed", r.url().slice(0, 100), r.failure()),
   );
+  const button = (name) => page.getByRole("button", { name, exact: true });
+  const frequency = () => button("词频统计").dispatchEvent("click");
+  const expand = async () =>
+    reader.locator(".rd-full > summary").dispatchEvent("click");
+  await page
+    .locator(".wc-shelf-card", { hasText: "AI 预写示例" })
+    .dispatchEvent("click");
+  await page.getByLabel("全选当前列表").dispatchEvent("click");
+  await button("开始分析").dispatchEvent("click");
   await page.locator(".wc-word").first().waitFor();
   const info = await page.evaluate(() => window.mowenDesktop.info());
   assert.equal(path.resolve(info.directory), path.join(directory, "data"));
@@ -70,9 +79,24 @@ try {
     info.encrypted,
     await page.locator(".wc-meta").innerText(),
   );
-  const button = (name) => page.getByRole("button", { name, exact: true });
   // The test window stays hidden. Chromium may suspend animation frames, so
   // avoid actions that wait for paint or the screenshot compositor.
+  const cloudTerm = (word) =>
+    page.locator(".wc-word").filter({ hasText: new RegExp("^" + word + "$") });
+  await cloudTerm("洋洋洒洒").dispatchEvent("click");
+  assert.equal(await cloudTerm("月老").count(), 0);
+  assert.equal(await page.locator(".wc-inspector .wc-reason").count(), 1);
+  await page
+    .locator(".wc-inspector .wc-reason > summary")
+    .dispatchEvent("click");
+  assert.match(
+    await page.locator(".wc-inspector .wc-reason").innerText(),
+    /Zipf [0-9]+\.[0-9]{2}/,
+  );
+  await button("命名素材").dispatchEvent("click");
+  await cloudTerm("月老").waitFor();
+  assert.equal(await cloudTerm("洋洋洒洒").count(), 0);
+  await frequency();
   await page.locator(".wc-word", { hasText: /^天庭$/ }).dispatchEvent("click");
   await button("收藏词语").dispatchEvent("click");
   await button("阅读原文").dispatchEvent("click");
@@ -80,6 +104,12 @@ try {
   await reader
     .locator(".rd-tip", { hasText: "洋洋洒洒" })
     .dispatchEvent("click");
+  await reader.locator(".rd-brief[data-origin=dictionary]").waitFor();
+  assert.equal(
+    await reader.locator(".rd-dict-card").first().isVisible(),
+    false,
+  );
+  await expand();
   await reader.locator(".rd-dict-card").first().waitFor();
   assert.equal(await reader.locator(".rd-dict-card").count(), 2);
   assert.match(
@@ -95,6 +125,7 @@ try {
     .locator(".rd-tabs button", { hasText: "查辞书" })
     .dispatchEvent("click");
   await button("一毛不拔").dispatchEvent("click");
+  await expand();
   await reader.locator(".rd-dict-card", { hasText: "孟子" }).first().waitFor();
   assert.equal(await reader.locator(".rd-dict-card").count(), 3);
   assert.match(
@@ -104,6 +135,7 @@ try {
   await reader
     .locator(".rd-tabs button", { hasText: "词句注解" })
     .dispatchEvent("click");
+  await expand();
   if (process.env.MOWEN_TEST_MODEL) {
     await reader
       .getByLabel("选择本机 GGUF 模型")
@@ -119,6 +151,11 @@ try {
   }
   await button("关闭阅读").dispatchEvent("click");
   await reader.waitFor({ state: "detached" });
+  await button("词云研习室").dispatchEvent("click");
+  await button("新建分类").dispatchEvent("click");
+  await page.getByLabel("分类名称").fill("来稿");
+  await button("保存分类").dispatchEvent("click");
+  await page.locator("h1", { hasText: "来稿" }).waitFor();
   await page
     .locator("input[type=file]")
     .first()
@@ -126,15 +163,20 @@ try {
       "tests/fixtures/tingban.docx",
       "tests/fixtures/taoyuan.epub",
     ]);
+  await button("开始分析").dispatchEvent("click");
+  await frequency();
   await page.locator(".wc-word", { hasText: /^星官$/ }).waitFor();
   await page.locator(".save-state", { hasText: "已保存到本机" }).waitFor();
   await page.reload();
+  await frequency();
   await page.locator(".wc-word", { hasText: /^星官$/ }).waitFor();
-  await button("我的收藏 1").waitFor();
+  await page.locator(".wc-links button", { hasText: /我的收藏\s*1/ }).waitFor();
   const data = JSON.parse(
     await readFile(path.join(directory, "data/workspace.json"), "utf8"),
   );
   assert.equal(data.library.books.length, 2);
+  assert.ok(data.library.books.every((b) => b.shelf === "来稿"));
+  assert.deepEqual(data.library.wordStudy.shelves, ["来稿"]);
   assert.equal(data.library.wordStudy.saved[0].word, "天庭");
   assert.equal(data.library.wordStudy.excerpts[0].text, "洋洋洒洒");
   assert.equal(data.library.wordStudy.excerpts[0].note, "篇幅和事由的反差。");
@@ -146,6 +188,7 @@ try {
     assert.equal(excerpt.interpretation.engine, "wllama-4.1.0");
   assert.deepEqual(data.novels, legacy.novels);
   console.log("Native storage, WASM, import and reload passed");
+  await button("词云研习室").dispatchEvent("click");
   await page
     .locator("input[type=file]")
     .first()
@@ -157,17 +200,21 @@ try {
         "utf8",
       ),
     });
+  await button("开始分析").dispatchEvent("click");
+  await frequency();
   await page.locator(".wc-word", { hasText: "仙官" }).first().waitFor();
   await button("阅读原文").dispatchEvent("click");
   await reader
     .locator(".rd-tip", { hasText: "人有悲欢离合" })
     .first()
     .dispatchEvent("click");
+  await expand();
   await reader.locator(".rd-example a", { hasText: "苏轼" }).waitFor();
   await reader
     .locator(".rd-prose mark", { hasText: "傍晚" })
     .first()
     .dispatchEvent("click");
+  await expand();
   await reader.locator(".rd-cites").waitFor();
   await button("关闭阅读").dispatchEvent("click");
   await reader.waitFor({ state: "detached" });
@@ -203,12 +250,17 @@ try {
     .first()
     .dispatchEvent("click");
   await reader.locator(".rd-note h3").first().waitFor({ timeout: 22000 });
+  await reader
+    .locator(".rd-note .rd-faint[role=status]")
+    .first()
+    .waitFor({ state: "detached", timeout: 22000 });
   await button("返回研习").dispatchEvent("click");
   await lab.locator(".wl-quote").first().waitFor({ timeout: 22000 });
   await pickTab("关闭用词研习");
   await lab.waitFor({ state: "detached" });
   await page.locator(".save-state", { hasText: "已保存到本机" }).waitFor();
   await page.reload();
+  await frequency();
   await page.locator(".wc-word").first().waitFor();
   await button("用词研习").first().dispatchEvent("click");
   await pickTab("仿写本");
@@ -229,6 +281,7 @@ try {
   assert.equal(course?.material.dictionary.head, "覷");
   assert.deepEqual(afterStudy.novels, legacy.novels);
   console.log("Native word lab, original citations and 5 study views passed");
+  await button("词云研习室").dispatchEvent("click");
   const start = Date.now();
   const text = "天庭打卡。".repeat(600000);
   assert.equal(text.length, 3000000);
@@ -240,6 +293,8 @@ try {
       mimeType: "text/plain",
       buffer: Buffer.from(text, "utf8"),
     });
+  await button("开始分析").dispatchEvent("click");
+  await frequency();
   await page.locator(".wc-meta", { hasText: "3,000,000" }).waitFor();
   await page
     .locator(".wc-word", { hasText: /^天庭$/ })

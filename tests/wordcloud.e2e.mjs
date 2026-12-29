@@ -106,10 +106,20 @@ test(
         path: path.join(output, file),
         animations: "disabled",
       });
+    const menu = (name) => page.getByRole("menuitem", { name, exact: true });
+    async function chooseCategory(label, title) {
+      await page.locator(".wc-shelf-card", { hasText: label }).click();
+      if (title)
+        await page
+          .getByRole("checkbox", { name: "选择《" + title + "》", exact: true })
+          .check();
+      else await page.getByLabel("全选当前列表").check();
+      await button("开始分析").click();
+    }
     async function analysis(count, word) {
-      await button(count + " 篇作品", meta).waitFor();
+      await meta.filter({ hasText: count + " 本" }).waitFor();
       await button(word, cloud).waitFor();
-      assert.match(await meta.innerText(), /个关键词/);
+      assert.match(await meta.innerText(), /个词/);
     }
     async function download(label, name) {
       const [file] = await Promise.all([
@@ -125,10 +135,32 @@ test(
 
     try {
       await page.goto(origin);
+      await chooseCategory("AI 预写示例");
+      await analysis(3, "洋洋洒洒");
+      await screenshot("writing.png");
+      const writingCSV = await download("导出词表 CSV", "墨文-词频表.csv");
+      assert.match(writingCSV.toString(), /通用词频表行号/);
+      assert.match(writingCSV.toString(), /AI 预写/);
+      // Reference CSVs are exported by the browser edition from the same
+      // public stories. Keep the two builds in sync, including provenance.
+      const verifySample = async (bytes, title) => {
+        const expected = await readFile(
+          path.join(root, "示例", "天庭打工日常-" + title + ".csv"),
+          "utf8",
+        );
+        assert.ok(
+          bytes.toString().replaceAll("\r\n", "\n") ===
+            expected.replaceAll("\r\n", "\n"),
+          title + "应与网页版导出的公开示例一致",
+        );
+      };
+      await verifySample(writingCSV, "写作选词");
+      await button("词频统计").click();
       await analysis(3, "加班");
       assert.match(await meta.innerText(), /示例/);
       await screenshot("demo.png");
       const demoCsv = await download("导出词表 CSV", "墨文-词频表.csv");
+      await verifySample(demoCsv, "词频表");
       const demoPng = await download("下载词云 PNG", "墨文-关键词云.png");
       assert.match(demoCsv.toString(), /"月老","名词","20","3"/);
       await writeFile(path.join(output, "demo.csv"), demoCsv);
@@ -142,6 +174,7 @@ test(
       const first = await reader.locator("blockquote").innerText();
       await button("下一条例句", reader).click();
       assert.notEqual(await reader.locator("blockquote").innerText(), first);
+      await page.getByLabel("词云权重").selectOption("score");
       await page.getByLabel("词云权重").selectOption("count");
       await button("重新排布").click();
       const png = await download("下载词云 PNG", "墨文-关键词云.png");
@@ -149,9 +182,11 @@ test(
       assert.ok(png.readUInt32BE(16) > 800 && png.readUInt32BE(20) > 500);
       t.diagnostic("示例、词云选词、切换例句和 PNG 下载通过");
 
+      await button("词云研习室").click();
+      await button("导入书籍").click();
       const [chooser] = await Promise.all([
         page.waitForEvent("filechooser"),
-        button("上传作品").click(),
+        menu("上传作品").click(),
       ]);
       assert.ok(chooser.isMultiple());
       await chooser.setFiles(
@@ -159,6 +194,8 @@ test(
           path.join(import.meta.dirname, "fixtures", name),
         ),
       );
+      await button("开始分析").click();
+      await button("词频统计").click();
       await analysis(2, "星官");
       assert.doesNotMatch(await meta.innerText(), /示例/);
       await button("星官", cloud).click();
@@ -184,6 +221,7 @@ test(
       await search.fill("");
       await button("名词").click();
       await button("词频", table).click();
+      await button("词频", table).click();
       assert.equal(
         await table.locator("th[aria-sort=descending]").innerText(),
         "词频",
@@ -195,7 +233,9 @@ test(
       const title = "云海驿站";
       const phrase = "云海传信司";
       const note = "云海传信司的信鸽申请了带薪换羽。";
-      await button("粘贴文本").click();
+      await button("词云研习室").click();
+      await button("导入书籍").click();
+      await menu("粘贴文本").click();
       await dialog.getByLabel("作品标题").fill(title);
       await dialog
         .getByLabel("作品正文")
@@ -204,8 +244,10 @@ test(
         );
       await button("生成词云", dialog).click();
       await waitForClose();
+      await button("词频统计").click();
       await analysis(1, "信鸽");
-      await button("分词与显示设置").click();
+      await button("更多分析操作").click();
+      await menu("分词与显示设置").click();
       await dialog.getByLabel(/专有词/).fill(phrase);
       await dialog.getByLabel(/忽略词/).fill("窗台");
       await button("应用设置", dialog).click();
@@ -218,12 +260,14 @@ test(
       ]);
       assert.equal(await button("窗台", table).count(), 0);
       await button("收藏词语", reader).click();
-      await button("写练习", reader).click();
+      await button("词语操作", reader).click();
+      await menu("写练习").click();
       await dialog.getByLabel("我的练习").fill(note);
       await button("保存到收藏", dialog).click();
       await waitForClose();
       await reader.getByText(note).waitFor();
-      await button("存入素材库", reader).click();
+      await button("词语操作", reader).click();
+      await menu("存入素材库").click();
       assert.equal(await dialog.getByLabel("素材内容").inputValue(), note);
       const novel = await dialog.locator("option:checked").textContent();
       await button("确认存入", dialog).click();
@@ -231,7 +275,7 @@ test(
       await page.locator(".save-state", { hasText: "已保存到本机" }).waitFor();
       await page.reload();
       await analysis(1, phrase);
-      await button("我的收藏 1").click();
+      await page.locator(".wc-links button", { hasText: "我的收藏" }).click();
       await dialog.getByText(note).waitFor();
       const saved = await download("导出收藏", "墨文-我的收藏.csv");
       assert.ok(
@@ -281,16 +325,15 @@ test(
       await button("插入当前章节", card).click();
       await page.locator(".breadcrumbs").getByText("正文创作").waitFor();
       await button("词云研习室").click();
-      await button("1 篇作品", meta).click();
-      await dialog.locator(".wc-choice", { hasText: novel }).click();
+      await chooseCategory("我的作品", novel);
       await analysis(1, phrase);
       assert.ok((await reader.locator("cite").innerText()).includes(novel));
       t.diagnostic("拆书库跳转、素材库、章节插入、按小说正文重新分析通过");
 
       await page.setViewportSize({ width: 390, height: 844 });
       await page.reload();
-      await button("1 篇作品", meta).click();
-      await dialog.locator(".wc-choice", { hasText: title }).click();
+      await button("书籍分类").first().click();
+      await chooseCategory("全部参考书", title);
       await analysis(1, phrase);
       await screenshot("narrow.png");
       await button(phrase, cloud).click();

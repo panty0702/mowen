@@ -156,11 +156,24 @@ export function ReadingDesk({
   const list = useMemo(() => {
     if (mode === "saved") return study.saved.map((s) => s.word);
     if (mode === "cloud") return filtered.slice(0, limit).map((t) => t.word);
-    const search = query.trim().toLowerCase();
-    return filtered
-      .filter((t) => t.word.toLowerCase().includes(search))
-      .map((t) => t.word);
-  }, [mode, query, filtered, limit, study.saved]);
+    return filtered.map((t) => t.word);
+  }, [mode, filtered, limit, study.saved]);
+  const positions = useMemo(() => {
+    const map = new Map<string, Set<number>>();
+    // Use positions only when the entire hit list is available. Some high
+    // frequency entries keep a sample of examples to bound memory usage.
+    if (mode !== "saved")
+      for (const term of filtered) {
+        if (term.anchors?.length === term.count)
+          map.set(
+            term.word,
+            new Set(
+              term.anchors.filter((a) => a.sourceId === id).map((a) => a.start),
+            ),
+          );
+      }
+    return map;
+  }, [mode, filtered, id]);
   const wordSet = useMemo(
     () => wordIndex(keywords ? list : []),
     [keywords, list],
@@ -179,8 +192,17 @@ export function ReadingDesk({
     ),
   );
   const pieces = useMemo(
-    () => markedPage(text.slice(base, end), base, wordSet, tips, local),
-    [wordSet, tips, base, end, text, local],
+    () =>
+      markedPage(
+        text.slice(base, end),
+        base,
+        wordSet,
+        tips,
+        local,
+        text,
+        positions,
+      ),
+    [wordSet, tips, base, end, text, local, positions],
   );
   const saved = activeId
     ? study.excerpts.find((e) => e.id === activeId)
@@ -199,11 +221,28 @@ export function ReadingDesk({
     [source, index, focus, byWord, lookup],
   );
   const shown = saved || annotation;
-  const hit = focus ? byWord.get(focus.text) : undefined;
+  const match = focus ? byWord.get(focus.text) : undefined;
+  // A dictionary's low weight alone cannot establish rarity in this book.
+  const hit = match?.kind === "R" && !picks.includes(match) ? undefined : match;
+  const valid = focus && positions.get(focus.text);
+  const occurrences =
+    valid && valid.has(focus!.start)
+      ? [...valid].sort((a, b) => a - b)
+      : undefined;
   const other =
     focus &&
-    (text.indexOf(focus.text) !== focus.start ||
-      text.indexOf(focus.text, focus.start + focus.text.length) >= 0);
+    (occurrences
+      ? occurrences.length > 1
+      : text.indexOf(focus.text) !== focus.start ||
+        text.indexOf(focus.text, focus.start + focus.text.length) >= 0);
+  function compareOccurrence(direction: number) {
+    if (!focus) return;
+    if (!occurrences) return search(focus.text, direction);
+    const index = occurrences.indexOf(focus.start);
+    const target =
+      (index + direction + occurrences.length) % occurrences.length;
+    jump({ start: occurrences[target], text: focus.text });
+  }
   function show(next: Pane) {
     setPane(next);
     setReveal(true);
@@ -328,6 +367,31 @@ export function ReadingDesk({
   function consult(word: string) {
     setDictionaryWord(word);
     show("查辞书");
+  }
+  function studyAction(word: string, fromText = false) {
+    return (
+      <button
+        className="rd-open-lab"
+        onClick={() =>
+          onLab({
+            tab: "reverse",
+            query: word.slice(0, 120),
+            word: word.length <= 64 ? word : undefined,
+            trial: id.startsWith("demo-"),
+            anchor:
+              fromText && focus && focus.text === word
+                ? { sourceId: id, ...focus }
+                : undefined,
+            scope: !id.startsWith("draft:")
+              ? { books: [id], general: "", novel: "" }
+              : undefined,
+          })
+        }
+      >
+        <NotebookTabs size={15} />
+        用词研习 · 比用法、练一句
+      </button>
+    );
   }
   const heading = enclosing(chapterStarts, focus?.start ?? seek ?? base);
   return (
@@ -633,33 +697,7 @@ export function ReadingDesk({
               </button>
             </div>
             <div className="rd-info" ref={info}>
-              {((pane === "词句注解" && shown) ||
-                (pane === "查辞书" && dictionaryWord)) && (
-                <button
-                  className="rd-open-lab"
-                  onClick={() => {
-                    const word =
-                      pane === "查辞书" ? dictionaryWord : (shown?.text ?? "");
-                    onLab({
-                      tab: "reverse",
-                      query: word.slice(0, 120),
-                      word: word.length <= 64 ? word : undefined,
-                      trial: id.startsWith("demo-"),
-                      anchor:
-                        pane === "词句注解" && focus && focus.text === word
-                          ? { sourceId: id, ...focus }
-                          : undefined,
-                      scope: !id.startsWith("draft:")
-                        ? { books: [id], general: "", novel: "" }
-                        : undefined,
-                    });
-                  }}
-                >
-                  <NotebookTabs size={15} />
-                  用词研习 · 比用法、练一句
-                </button>
-              )}
-              {id.startsWith("demo-") && pane !== "查辞书" && (
+              {id.startsWith("demo-") && pane === "细读提示" && (
                 <small className="rd-origin-demo">墨文示例原文 · AI 预写</small>
               )}
               {pane === "细读提示" && (
@@ -679,14 +717,23 @@ export function ReadingDesk({
                   suggested={shown?.text}
                 />
               )}
+
+              {pane === "查辞书" &&
+                dictionaryWord &&
+                studyAction(dictionaryWord)}
               {pane === "词句注解" && (
                 <ReadingComment
+                  studyAction={shown ? studyAction(shown.text, true) : null}
                   key={
                     saved?.id ??
                     (focus ? focus.start + "-" + focus.text : "intro")
                   }
                   entry={shown}
-                  hit={hit}
+                  hit={
+                    hit && occurrences
+                      ? { ...hit, count: occurrences.length }
+                      : hit
+                  }
                   saved={saved}
                   onCreate={save}
                   onRemove={remove}
@@ -698,7 +745,7 @@ export function ReadingDesk({
                   lookup={lookup}
                   retry={retry}
                   onConsult={consult}
-                  onJump={other ? (s) => search(focus!.text, s) : undefined}
+                  onJump={other ? compareOccurrence : undefined}
                   onFavorite={() => transfer(false)}
                   onSend={() => transfer(true)}
                   favorite={study.saved.some((s) => s.word === shown?.text)}

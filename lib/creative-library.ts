@@ -199,6 +199,9 @@ const WordStudySchema = z.object({
     )
     .default([]),
   selected: z.array(z.string()).default([]),
+  shelves: z.array(z.string().trim().min(1).max(32)).default([]),
+  asNames: z.array(z.string().min(1).max(90)).default([]),
+  asWriting: z.array(z.string().min(1).max(90)).default([]),
   custom: z.array(z.string()).default([]),
   ignored: z.array(z.string()).default([]),
   saved: z.array(SavedWordSchema).default([]),
@@ -260,6 +263,25 @@ export function mergeStudy(
   return {
     ...current,
     learning: [...cards.values()],
+    shelves: [
+      ...new Set([...(current.shelves ?? []), ...(incoming.shelves ?? [])]),
+    ],
+    asNames: [
+      ...new Set([
+        ...(current.asNames ?? []),
+        ...(incoming.asNames ?? []).filter(
+          (w) => !current.asWriting?.includes(w),
+        ),
+      ]),
+    ],
+    asWriting: [
+      ...new Set([
+        ...(current.asWriting ?? []),
+        ...(incoming.asWriting ?? []).filter(
+          (w) => !current.asNames?.includes(w),
+        ),
+      ]),
+    ],
     bookmarks: [
       ...current.bookmarks,
       ...incoming.bookmarks
@@ -293,6 +315,7 @@ export const LibrarySchema = z.object({
         id: z.string(),
         title: z.string(),
         source: z.string().default(""),
+        shelf: z.string().trim().max(32).optional(),
         text: z.string().max(3000000),
         notes: z.array(z.string()).default([]),
         createdAt: z.string(),

@@ -1,24 +1,54 @@
-import { analyze, type SourceText } from "./vocabulary";
+import { gunzipSync, strFromU8 } from "fflate";
+import { loadWordList, read } from "./reading-data";
+import { verifyReadingData } from "./reading-dictionary";
+import type { SourceText } from "./vocabulary";
 import { firstQuotes } from "./word-quotes";
+import {
+  parseWordfreq,
+  selectionLexicon,
+  studyWords,
+  type SelectionOptions,
+} from "./word-selection";
+
+async function loadFrequency() {
+  try {
+    const raw = await read(
+      new URL("../vendor/wordfreq-zh.bin", import.meta.url),
+    );
+    await verifyReadingData(
+      raw,
+      "918caa878c64617e6c93a085ab9b3f29371a798e9bca596c6585b9885af9416a",
+    );
+    return parseWordfreq(strFromU8(gunzipSync(new Uint8Array(raw))));
+  } catch {
+    // A cache miss must not cause every unknown spelling to be called rare.
+    return new Map<string, number>();
+  }
+}
 
 self.onmessage = async ({
   data,
-}: MessageEvent<{
-  sources: SourceText[];
-  custom: string[];
-  ignored: string[];
-}>) => {
+}: MessageEvent<SelectionOptions & { sources: SourceText[] }>) => {
   try {
-    const terms = await analyze(
+    const [freq, rows] = await Promise.all([loadFrequency(), loadWordList()]);
+    const warnings: string[] = [];
+    if (!freq.size) warnings.push("通用词频表未加载，已停用通用频率比较");
+    if (!rows.length) warnings.push("补充词表未加载，部分熟语可能遗漏");
+    const result = await studyWords(
       data.sources,
-      { custom: data.custom, ignored: data.ignored },
+      data,
+      freq,
+      selectionLexicon(rows),
       (ratio) => self.postMessage({ progress: ratio }),
     );
-    const top = terms.slice(0, 30000);
     self.postMessage({
-      terms: top,
-      total: terms.length,
-      quotes: firstQuotes(data.sources, top),
+      ...result,
+      warnings,
+      quotes: firstQuotes(data.sources, [
+        ...result.writing,
+        ...result.names,
+        ...result.terms,
+      ]),
     });
   } catch (error) {
     self.postMessage({

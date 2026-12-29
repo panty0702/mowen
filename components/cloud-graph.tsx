@@ -1,11 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from "react";
-import {
-  Cloud,
-  ChevronDown,
-  Download,
-  RefreshCw,
-  SlidersHorizontal,
-} from "lucide-react";
+import { Cloud, ChevronDown, Download, RefreshCw } from "lucide-react";
 import { toast } from "sonner";
 import { packCloud, cloudFont, shades } from "@/lib/cloud-layout";
 import type { Category, Term } from "@/lib/vocabulary";
@@ -32,7 +26,7 @@ export function CloudGraph({
   limit,
   category,
   onCategory,
-  onSettings,
+  mode,
   children,
 }: {
   list: Term[];
@@ -43,7 +37,7 @@ export function CloudGraph({
   limit: number;
   category: Filter;
   onCategory: (cat: Filter) => void;
-  onSettings: () => void;
+  mode: "writing" | "frequency" | "names";
   children?: React.ReactNode;
 }) {
   const layout = useCloudLayout(list, metric, limit);
@@ -56,17 +50,21 @@ export function CloudGraph({
           关键词云
         </h2>
         <div className="wc-tools">
-          <label className="wc-select" title="词云中字号越大，所选指标越高">
-            <select
-              aria-label="词云权重"
-              value={metric}
-              onChange={(e) => onMetric(e.target.value as Metric)}
-            >
-              <option value="score">综合权重</option>
-              <option value="count">出现频次</option>
-            </select>
-            <ChevronDown />
-          </label>
+          {mode !== "names" && (
+            <label className="wc-select" title="词云中字号越大，所选指标越高">
+              <select
+                aria-label="词云权重"
+                value={metric}
+                onChange={(e) => onMetric(e.target.value as Metric)}
+              >
+                <option value="score">
+                  {mode === "writing" ? "选词分" : "综合权重"}
+                </option>
+                <option value="count">出现频次</option>
+              </select>
+              <ChevronDown />
+            </label>
+          )}
           <button
             title="重新排布"
             aria-label="重新排布"
@@ -74,13 +72,6 @@ export function CloudGraph({
             onClick={() => setSeed((s) => s + 1)}
           >
             <RefreshCw />
-          </button>
-          <button
-            title="分词与显示设置"
-            aria-label="分词与显示设置"
-            onClick={onSettings}
-          >
-            <SlidersHorizontal />
           </button>
           <button
             title="下载词云 PNG"

@@ -1,5 +1,6 @@
 import type { Excerpt } from "./creative-library";
 import { scanWords, type WordIndex } from "./reading-index";
+import { sceneMatch, simple } from "./word-scenes";
 
 export type Snippet = { start: number; text: string };
 export type LocationIndex = ReturnType<typeof locateText>;
@@ -132,11 +133,25 @@ export function markedPage(
   keywords: WordIndex,
   candidates: WordIndex,
   notes: ReturnType<typeof anchored>,
+  source?: string,
+  positions?: Map<string, Set<number>>,
 ): TextPiece[] {
   // Each text node appears once even for partial overlaps and nested excerpts.
   // Keep the offsets stable for selections that start or end inside a mark.
   const paint: Paint[] = Array.from({ length: text.length }, () => ({}));
+  // The context may straddle a page break. Normalize only this page plus its edges.
+  const prior = source && base > 0 ? 1 : 0;
+  const context = simple(
+    source ? source.slice(base - prior, base + text.length + 3) : text,
+  );
   function color(type: "word" | "candidate", word: string, at: number) {
+    const valid = positions?.get(word);
+    if (
+      valid
+        ? !valid.has(base + at)
+        : word.length <= 2 && !sceneMatch(context, prior + at, simple(word))
+    )
+      return;
     const span = { start: base + at, text: word };
     for (let i = at; i < at + word.length; i++) {
       const found = paint[i][type];

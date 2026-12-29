@@ -18,7 +18,7 @@ import {
   frequencyRoot,
   methodRoot,
 } from "@/lib/word-scenes";
-import { DictionaryLayers } from "./reading-dictionary";
+import { DictionaryLayers, BriefMeaning, FullNote } from "./reading-dictionary";
 import { Highlight, type SavedEntry } from "./word-study";
 import type { WordStudy } from "@/lib/creative-library";
 export type LabRow = (Suggested | Finding | Technique) & { key?: string };
@@ -210,7 +210,10 @@ export function Evidence({
   ) : null;
   const layers = (
     <div className="rd-note wl-authority">
-      <DictionaryLayers result={ordered} onSearch={search} retry={retry} />
+      <BriefMeaning term={row.word} result={ordered} />
+      <FullNote key={row.word}>
+        <DictionaryLayers result={ordered} onSearch={search} retry={retry} />
+      </FullNote>
     </div>
   );
   return (

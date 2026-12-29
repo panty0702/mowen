@@ -67,6 +67,7 @@ export function inspectWord(
   word: string,
   sources: SourceText[],
   terms: Term[],
+  anchors?: Term["anchors"],
 ): VocabularyContext {
   const examples: VocabularyContext["examples"] = [];
   if (!word) return { examples, related: [] };
@@ -84,9 +85,12 @@ export function inspectWord(
 
   for (const { id, text } of sources) {
     const unique = new Map<string, number>();
+    const positions = anchors?.filter((a) => a.sourceId === id);
     let from = 0;
     for (let i = 0; i < perSource; i++) {
-      const at = text.indexOf(word, from);
+      const at = positions
+        ? (positions[i]?.start ?? -1)
+        : text.indexOf(word, from);
       if (at < 0) break;
       const { start, end } = sentence(text, at, word.length);
       const after = at + word.length;

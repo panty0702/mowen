@@ -58,8 +58,20 @@ export function firstQuotes(
   const quotes = new Map<string, Quote>();
   const root: Branch = {};
   let pending = 0;
-  for (const { word } of terms) {
-    if (!word) continue;
+  const texts = new Map(sources.map((s) => [s.id, s]));
+  for (const { word, anchors } of terms) {
+    if (!word || quotes.has(word)) continue;
+    const a = anchors?.[0];
+    const src = a && texts.get(a.sourceId);
+    if (a && src?.text.startsWith(word, a.start)) {
+      quotes.set(word, {
+        title: src.title,
+        sourceId: src.id,
+        start: a.start,
+        text: excerpt(src.text, a.start, word.length),
+      });
+      continue;
+    }
     let branch = root;
     for (let i = 0; i < word.length; i++) {
       const key = word.charCodeAt(i);

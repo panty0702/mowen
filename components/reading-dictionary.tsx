@@ -9,11 +9,13 @@ import {
   officialLink,
   crossCheck,
   lessonSource,
+  ruleSource,
   type BookKey,
   type DictionaryEntry,
   type Lookup,
 } from "@/lib/reading-authority";
-import { passage } from "@/lib/reading-guides";
+import { passage, wikiLink } from "@/lib/reading-guides";
+import { methodName, type Explanation } from "@/lib/reading-annotation";
 import {
   exampleLink,
   type Example,
@@ -517,6 +519,160 @@ export function DictionaryLayers({
   );
 }
 
+// Show one unmodified dictionary field. Long fields only have a visual
+// line clamp; the full worksheet text and the original row are still available.
+export function BriefMeaning({
+  result,
+  term,
+  entry,
+}: {
+  result?: Lookup;
+  term: string;
+  entry?: Explanation;
+}) {
+  if (!result)
+    return (
+      <p className="rd-faint" role="status">
+        正在本机查词…
+      </p>
+    );
+  const direct = result.entries.filter((e) => !e.contained);
+  const definition = (e: DictionaryEntry) =>
+    e.fields[e.source.book === "mini" ? "解釋" : "釋義"];
+  const candidate =
+    direct.find((e) => e.source.book === "concised" && definition(e)) ??
+    direct.find((e) => e.source.book === "idioms" && definition(e)) ??
+    direct.find(definition);
+  if (candidate) {
+    const { book, head, version, row } = candidate.source;
+    const sounds = new Set(
+      direct.map((e) => e.fields["漢語拼音"]).filter(Boolean),
+    );
+    const reading = candidate.fields["漢語拼音"];
+    return (
+      <div className="rd-brief" data-origin="dictionary">
+        <div className="rd-brief-head">
+          <span>辞书原文</span>
+          {head !== term && <b lang="zh-Hant">{head}</b>}
+          {reading && <span lang="zh-Hant">{reading}</span>}
+        </div>
+        <p lang="zh-Hant" className="rd-brief-text">
+          {book === "mini" ? (
+            <PhoneticText value={definition(candidate)} />
+          ) : (
+            definition(candidate)
+          )}
+        </p>
+        <a
+          className="rd-brief-credit"
+          href={zipLink(candidate.source)}
+          {...external}
+          title={credit(book, version)}
+        >
+          教育部《{books[book].title}》· 原表第 {row} 行{" "}
+          <ArrowUpRight size={11} />
+        </a>
+        {sounds.size > 1 && <small>有多个读音，展开核对义项。</small>}
+      </div>
+    );
+  }
+  const exact = entry?.provenance?.glosses.filter((g) => g.term === term);
+  const gloss = exact?.find((g) => g.kind === "wiki") ?? exact?.[0];
+  if (gloss) {
+    const ai = gloss.kind === "lesson";
+    return (
+      <div className="rd-brief" data-origin={gloss.kind}>
+        <div className="rd-brief-head">
+          <span>{ai ? "墨文 AI 预写" : "社区简释"}</span>
+          {gloss.reading}
+        </div>
+        <p className="rd-brief-text">{gloss.text}</p>
+        <a
+          className="rd-brief-credit"
+          href={ai ? lessonSource(gloss.term) : wikiLink(gloss.head)}
+          {...external}
+        >
+          {ai ? "墨文研读笔记" : "中文维基词典贡献者 · 摘选转简 · CC BY-SA 4.0"}{" "}
+          <ArrowUpRight size={11} />
+        </a>
+      </div>
+    );
+  }
+  const inside = result.entries.find(
+    (e) => e.contained && e.source.term.length >= 2 && definition(e),
+  );
+  const method = entry?.provenance?.method;
+  if (entry?.hint && method && (term.length > 6 || !inside)) {
+    const lesson = entry.provenance?.glosses.find((g) => g.kind === "lesson");
+    return (
+      <div className="rd-brief" data-origin={method}>
+        <div className="rd-brief-head">
+          <span>{methodName(entry)}</span>写作观察
+        </div>
+        <p className="rd-brief-text">{entry.hint}</p>
+        <a
+          className="rd-brief-credit"
+          href={
+            method === "lesson"
+              ? lessonSource(lesson?.term ?? entry.text)
+              : ruleSource(method)
+          }
+          {...external}
+        >
+          查看依据 <ArrowUpRight size={11} />
+        </a>
+      </div>
+    );
+  }
+  if (inside) {
+    const { book, head, row } = inside.source;
+    return (
+      <div className="rd-brief" data-origin="contained">
+        <div className="rd-brief-head">
+          <span>仅释句中词</span>
+          <b>「{head}」</b>
+        </div>
+        <p lang="zh-Hant" className="rd-brief-text">
+          {definition(inside)}
+        </p>
+        <a
+          className="rd-brief-credit"
+          href={zipLink(inside.source)}
+          {...external}
+        >
+          教育部《{books[book].title}》· 原表第 {row} 行{" "}
+          <ArrowUpRight size={11} />
+        </a>
+      </div>
+    );
+  }
+  return (
+    <p className="rd-faint">
+      {result.unavailable.length
+        ? "部分辞书未加载，展开可重试。"
+        : "未找到整条释义。可换一个更短的词查询。"}
+    </p>
+  );
+}
+
+export function FullNote({
+  children,
+  label = "完整注解",
+}: {
+  children: React.ReactNode;
+  label?: string;
+}) {
+  return (
+    <details className="rd-full">
+      <summary>
+        {label}
+        <ChevronDown size={16} />
+      </summary>
+      {children}
+    </details>
+  );
+}
+
 export function DictionarySearch({
   term,
   result,
@@ -551,34 +707,42 @@ export function DictionarySearch({
         />
         <button>查词</button>
       </form>
-      <div className="rd-related">
-        {[
-          ...new Set([
-            ...(suggested && suggested.length <= 12 ? [suggested] : []),
-            "踟蹰",
-            "一毛不拔",
-            "塞翁失马",
-            "墨",
-          ]),
-        ].map((word) => (
-          <button key={word} onClick={() => onSearch(word)}>
-            {word}
-          </button>
-        ))}
-      </div>
+      {!term && (
+        <div className="rd-related">
+          {[
+            ...new Set([
+              ...(suggested && suggested.length <= 12 ? [suggested] : []),
+              "踟蹰",
+              "一毛不拔",
+              "塞翁失马",
+              "墨",
+            ]),
+          ].map((word) => (
+            <button key={word} onClick={() => onSearch(word)}>
+              {word}
+            </button>
+          ))}
+        </div>
+      )}
       {term ? (
-        <DictionaryLayers
-          key={term}
-          result={result}
-          retry={retry}
-          onSearch={onSearch}
-        />
+        <>
+          <h3>{term}</h3>
+          <BriefMeaning result={result} term={term} />
+          <FullNote key={term}>
+            <DictionaryLayers
+              key={term}
+              result={result}
+              retry={retry}
+              onSearch={onSearch}
+            />
+          </FullNote>
+        </>
       ) : (
         <p className="rd-faint">
           输入词语或选择示例，就能对读释义、典故、用例和近义词。查询不会改动书中划线。
         </p>
       )}
-      <details className="rd-footnote" open={!term}>
+      <details className="rd-footnote">
         <summary>版本、署名与使用说明</summary>
         <p>
           简繁匹配只用于查找。辞书文字、注音和编辑标记保留发布版原貌。每条可查官方工作表和行号。
